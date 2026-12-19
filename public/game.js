@@ -1,0 +1,351 @@
+import { COLS, capacity, chooseAiMove, createBoard, orbCounts, resolveMove } from "./core.js";
+import { gameplayStart, gameplayStop, initSdk } from "./sdk.js";
+
+const COLORS = ["#76f7dc", "#ff5c91", "#ffb84d", "#9d83ff"];
+const NAMES = ["Player 1", "Player 2", "Player 3", "Player 4"];
+const SETTINGS_KEY = "fluxClash.settings.v1";
+const ROOM_KEY = "fluxClash.room.v1";
+const state = { mode: "ai", playerCount: 2, board: createBoard(), current: 0, turn: 1, moved: [], busy: false, playing: false, sound: true, audio: null, network: null, polling: false };
+const elements = {};
+
+initSdk();
+
+function saveSettings() {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ sound: state.sound, mode: state.mode, playerCount: state.playerCount })); } catch { /* Settings are optional. */ }
+}
+
+function loadSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY));
+    if (!saved || typeof saved !== "object") return;
+    state.sound = saved.sound !== false;
+    state.mode = ["ai", "local", "network"].includes(saved.mode) ? saved.mode : "ai";
+    state.playerCount = [2, 3, 4].includes(saved.playerCount) ? saved.playerCount : 2;
+  } catch { /* Use defaults when storage is blocked or corrupt. */ }
+}
+
+function saveRoom() {
+  try {
+    if (state.network) sessionStorage.setItem(ROOM_KEY, JSON.stringify({ code: state.network.code, token: state.network.token, player: state.network.player }));
+    else sessionStorage.removeItem(ROOM_KEY);
+  } catch { /* Reconnect is optional when storage is blocked. */ }
+}
+
+function playerName(player) {
+  if (state.mode === "ai") return player === 0 ? "You" : "Nova AI";
+  if (state.mode === "network") return player === state.network?.player ? "You" : "Rival";
+  return NAMES[player];
+}
+
+function ensureAudio() {
+  if (!state.audio) state.audio = new (window.AudioContext || window.webkitAudioContext)();
+  if (state.audio.state === "suspended") state.audio.resume();
+}
+
+function sound(frequency, duration = .08, type = "sine", volume = .045) {
+  if (!state.sound) return;
+  ensureAudio();
+  const oscillator = state.audio.createOscillator();
+  const gain = state.audio.createGain();
+  oscillator.type = type; oscillator.frequency.setValueAtTime(frequency, state.audio.currentTime);
+  gain.gain.setValueAtTime(volume, state.audio.currentTime);
+  gain.gain.exponentialRampToValueAtTime(.001, state.audio.currentTime + duration);
+  oscillator.connect(gain).connect(state.audio.destination);
+  oscillator.start(); oscillator.stop(state.audio.currentTime + duration);
+}
+
+function buildBoard() {
+  elements.board.replaceChildren();
+  state.board.forEach((_, index) => {
+    const button = document.createElement("button");
+    button.type = "button"; button.className = "cell"; button.dataset.index = index;
+    button.setAttribute("role", "gridcell");
+    button.addEventListener("click", () => playMove(index));
+    elements.board.append(button);
+  });
+  renderBoard();
+}
+
+const orbLayout = (count) => Array.from({ length: count }, (_, index) => `<i style="--orb:${index}"></i>`).join("");
+
+function renderBoard() {
+  [...elements.board.children].forEach((cellElement, index) => {
+    const cell = state.board[index];
+    cellElement.dataset.count = cell.count;
+    cellElement.style.setProperty("--player-color", cell.owner >= 0 ? COLORS[cell.owner] : COLORS[state.current]);
+    cellElement.innerHTML = cell.count ? `<span class="orb-cluster count-${cell.count}">${orbLayout(cell.count)}</span>` : "";
+    cellElement.classList.toggle("owned", cell.owner >= 0);
+    cellElement.classList.toggle("critical", cell.count === capacity(index) - 1);
+    const remoteTurn = state.mode === "network" && state.current !== state.network?.player;
+    cellElement.disabled = state.busy || !state.playing || (state.mode === "ai" && state.current === 1) || remoteTurn;
+    const row = Math.floor(index / COLS) + 1;
+    const column = index % COLS + 1;
+    cellElement.setAttribute("aria-label", cell.owner < 0 ? `Row ${row}, column ${column}, empty` : `Row ${row}, column ${column}, ${playerName(cell.owner)}, ${cell.count} orb${cell.count === 1 ? "" : "s"}`);
+  });
+}
+
+function renderPlayers() {
+  const counts = orbCounts(state.board, state.playerCount);
+  elements.playersList.replaceChildren();
+  for (let player = 0; player < state.playerCount; player += 1) {
+    const row = document.createElement("div");
+    row.className = `player-row${player === state.current ? " active" : ""}${state.moved[player] && counts[player] === 0 ? " eliminated" : ""}`;
+    row.style.setProperty("--color", COLORS[player]);
+    row.innerHTML = `<i></i><span><strong>${playerName(player)}</strong><small>${state.moved[player] && counts[player] === 0 ? "Eliminated" : `${counts[player]} orb${counts[player] === 1 ? "" : "s"}`}</small></span>${player === state.current ? "<b>TURN</b>" : ""}`;
+    elements.playersList.append(row);
+  }
+}
+
+function renderTurn() {
+  const name = playerName(state.current);
+  const isHuman = state.mode === "local" || (state.mode === "ai" && state.current === 0) || (state.mode === "network" && state.current === state.network?.player);
+  document.documentElement.style.setProperty("--turn-color", COLORS[state.current]);
+  elements.turnName.textContent = isHuman ? "Your turn" : `${name}'s turn`;
+  elements.turnHelp.textContent = isHuman ? "Choose an empty cell or one you own." : state.mode === "ai" ? "Calculating the strongest cascade…" : "Waiting for the other device…";
+  elements.turnBanner.textContent = isHuman ? "YOUR MOVE" : `${name.toUpperCase()} MOVES`;
+  elements.turnCounter.textContent = `TURN ${state.turn}`;
+  elements.turnDot.style.background = COLORS[state.current];
+  elements.status.textContent = isHuman ? "Place an orb to build critical mass" : state.mode === "ai" ? "Nova is thinking…" : `Room ${state.network?.code} · Rival's move`;
+  renderPlayers(); renderBoard();
+}
+
+function showScreen(screen) {
+  elements.menuScreen.hidden = screen !== "menu";
+  elements.gameScreen.hidden = screen !== "game";
+  elements.pauseButton.disabled = screen !== "game" || state.mode === "network";
+}
+
+function startMatch() {
+  state.board = createBoard(); state.current = 0; state.turn = 1; state.moved = Array(state.playerCount).fill(false); state.busy = false; state.playing = true;
+  showScreen("game"); buildBoard(); renderTurn(); gameplayStart(); sound(420, .12, "triangle");
+}
+
+function clearNetwork() {
+  if (state.network?.pollId) clearInterval(state.network.pollId);
+  state.network = null; state.polling = false; saveRoom();
+}
+
+function returnToMenu() {
+  if (state.playing) gameplayStop();
+  state.playing = false; state.busy = false; clearNetwork();
+  [elements.pauseDialog, elements.resultDialog, elements.roomDialog].forEach((dialog) => { if (dialog.open) dialog.close(); });
+  showScreen("menu");
+}
+
+function winner() {
+  if (!state.moved.every(Boolean)) return -1;
+  const alive = orbCounts(state.board, state.playerCount).flatMap((count, player) => count > 0 ? [player] : []);
+  return alive.length === 1 ? alive[0] : -1;
+}
+
+function nextPlayer() {
+  const counts = orbCounts(state.board, state.playerCount);
+  do { state.current = (state.current + 1) % state.playerCount; } while (state.moved[state.current] && counts[state.current] === 0);
+  state.turn += 1;
+}
+
+async function animateBursts(bursts, player) {
+  for (const burst of bursts) {
+    const source = elements.board.children[burst.from];
+    if (!source) break;
+    source.classList.remove("burst"); void source.offsetWidth; source.classList.add("burst");
+    burst.to.forEach((target, index) => {
+      const spark = document.createElement("i");
+      spark.className = "flying-orb"; spark.style.setProperty("--color", COLORS[player]);
+      const fromBox = source.getBoundingClientRect(); const toBox = elements.board.children[target].getBoundingClientRect();
+      spark.style.setProperty("--dx", `${toBox.left - fromBox.left}px`); spark.style.setProperty("--dy", `${toBox.top - fromBox.top}px`);
+      spark.style.animationDelay = `${index * 18}ms`; source.append(spark);
+    });
+    sound(160 + Math.min(bursts.length, 12) * 24, .14, "sawtooth", .035);
+    await new Promise((resolve) => setTimeout(resolve, 105));
+  }
+}
+
+async function playMove(index) {
+  if (!state.playing || state.busy) return;
+  if (state.mode === "network") { await submitNetworkMove(index); return; }
+  const result = resolveMove(state.board, index, state.current);
+  if (!result) { showInvalidMove(index); return; }
+  state.busy = true; state.moved[state.current] = true; sound(300 + state.current * 80, .08, "triangle");
+  await animateBursts(result.bursts, state.current);
+  state.board = result.board; renderBoard();
+  const victor = winner();
+  if (victor >= 0) { finishMatch(victor); return; }
+  nextPlayer(); state.busy = false; renderTurn();
+  if (state.mode === "ai" && state.current === 1) {
+    state.busy = true; renderTurn();
+    setTimeout(() => { state.busy = false; playMove(chooseAiMove(state.board, 1)); }, 520);
+  }
+}
+
+function showInvalidMove(index, message = "That cell belongs to another player") {
+  elements.status.textContent = message; elements.board.children[index]?.classList.add("invalid");
+  setTimeout(() => elements.board.children[index]?.classList.remove("invalid"), 350); sound(110, .1, "square", .025);
+}
+
+function finishMatch(player) {
+  state.playing = false; state.busy = false; gameplayStop();
+  const localWin = state.mode !== "network" ? player === 0 : player === state.network?.player;
+  elements.resultTitle.textContent = state.mode === "ai" ? (player === 0 ? "You conquered the grid!" : "Nova wins this round") : state.mode === "network" ? (localWin ? "You conquered the grid!" : "Your rival wins") : `${playerName(player)} wins!`;
+  elements.resultCopy.textContent = localWin ? "That final cascade was electric." : "Rematch and turn the current.";
+  elements.winnerOrb.style.setProperty("--winner-color", COLORS[player]);
+  if (!elements.resultDialog.open) elements.resultDialog.showModal();
+  sound(localWin ? 680 : 220, .45, "triangle", .06);
+}
+
+function setMode(mode) {
+  state.mode = mode; if (mode !== "local") state.playerCount = 2;
+  document.querySelectorAll("[data-mode]").forEach((button) => { const selected = button.dataset.mode === mode; button.classList.toggle("selected", selected); button.setAttribute("aria-pressed", selected); });
+  elements.playerPicker.hidden = mode !== "local";
+  elements.networkPicker.hidden = mode !== "network";
+  elements.playButton.hidden = mode === "network";
+  saveSettings();
+}
+
+function setPlayers(count) {
+  state.playerCount = count;
+  document.querySelectorAll("[data-players]").forEach((button) => { const selected = Number(button.dataset.players) === count; button.classList.toggle("selected", selected); button.setAttribute("aria-pressed", selected); });
+  saveSettings();
+}
+
+function toggleSound() {
+  state.sound = !state.sound; elements.soundButton.classList.toggle("muted", !state.sound); elements.soundButton.setAttribute("aria-label", state.sound ? "Mute sound" : "Unmute sound"); saveSettings(); if (state.sound) sound(480);
+}
+
+function pause() { if (!state.playing || state.busy || state.mode === "network") return; gameplayStop(); elements.pauseDialog.showModal(); }
+function resume() { elements.pauseDialog.close(); gameplayStart(); ensureAudio(); }
+
+async function roomRequest(path, options = {}) {
+  const response = await fetch(path, { ...options, headers: { "content-type": "application/json", ...(options.headers || {}) } });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Could not reach the room server");
+  return data;
+}
+
+function setNetworkError(message = "") { elements.networkError.textContent = message; }
+
+function beginRoom(data) {
+  state.network = { code: data.code, token: data.token, player: data.player, version: data.version, pollId: 0 };
+  saveRoom(); setMode("network");
+  state.network.pollId = setInterval(pollRoom, 1100);
+}
+
+async function createRoom() {
+  setNetworkError(""); elements.createRoomButton.disabled = true;
+  try {
+    const data = await roomRequest("/api/rooms", { method: "POST", body: "{}" });
+    beginRoom(data); showWaitingRoom(data.code, "Room created", "Share this code with the other player.");
+  } catch (error) { setNetworkError(error.message); }
+  finally { elements.createRoomButton.disabled = false; }
+}
+
+async function joinRoom(event) {
+  event.preventDefault(); setNetworkError("");
+  const code = elements.roomCodeInput.value.trim().toUpperCase();
+  if (!/^[A-Z2-9]{6}$/.test(code)) { setNetworkError("Enter the six-character room code."); return; }
+  const button = elements.joinRoomForm.querySelector("button"); button.disabled = true;
+  try {
+    const data = await roomRequest(`/api/rooms/${code}/join`, { method: "POST", body: "{}" });
+    beginRoom(data); startNetworkMatch(data);
+  } catch (error) { setNetworkError(error.message); }
+  finally { button.disabled = false; }
+}
+
+function showWaitingRoom(code, title, copy) {
+  elements.roomTitle.textContent = title; elements.roomCopy.textContent = copy; elements.roomCode.textContent = code;
+  elements.roomStatus.textContent = "Waiting for player 2…";
+  if (!elements.roomDialog.open) elements.roomDialog.showModal();
+}
+
+function startNetworkMatch(data) {
+  state.playerCount = 2; state.board = data.board; state.current = data.current; state.turn = data.turn; state.moved = data.moved;
+  state.network.version = data.version; state.busy = false; state.playing = true;
+  if (elements.roomDialog.open) elements.roomDialog.close();
+  if (elements.resultDialog.open) elements.resultDialog.close();
+  showScreen("game"); buildBoard(); renderTurn(); gameplayStart(); sound(420, .12, "triangle");
+}
+
+async function applyNetworkState(data) {
+  if (!state.network || data.version <= state.network.version) return;
+  state.busy = true; renderBoard();
+  if (state.playing && data.lastBursts?.length) await animateBursts(data.lastBursts, data.lastPlayer);
+  state.board = data.board; state.current = data.current; state.turn = data.turn; state.moved = data.moved; state.network.version = data.version; state.busy = false;
+  if (data.status === "active") {
+    if (!state.playing) startNetworkMatch(data); else renderTurn();
+  } else if (data.status === "finished") {
+    renderBoard(); renderPlayers(); finishMatch(data.winner);
+  }
+}
+
+async function pollRoom() {
+  if (!state.network || state.polling) return;
+  state.polling = true;
+  try {
+    const data = await roomRequest(`/api/rooms/${state.network.code}?token=${encodeURIComponent(state.network.token)}`);
+    if (data.status === "waiting") elements.roomStatus.textContent = "Waiting for player 2…";
+    else if (!state.playing && data.status === "active") startNetworkMatch(data);
+    else await applyNetworkState(data);
+  } catch (error) {
+    if (state.playing) elements.status.textContent = `${error.message} · reconnecting…`;
+    else elements.roomStatus.textContent = `${error.message} · retrying…`;
+  } finally { state.polling = false; }
+}
+
+async function submitNetworkMove(index) {
+  if (state.current !== state.network.player) return;
+  state.busy = true; renderBoard();
+  try {
+    const data = await roomRequest(`/api/rooms/${state.network.code}/move`, { method: "POST", body: JSON.stringify({ token: state.network.token, index, version: state.network.version }) });
+    await applyNetworkState(data);
+  } catch (error) {
+    state.busy = false; showInvalidMove(index, error.message); await pollRoom();
+  }
+}
+
+async function rematch() {
+  if (state.mode !== "network") { elements.resultDialog.close(); startMatch(); return; }
+  elements.rematchButton.disabled = true;
+  try {
+    const data = await roomRequest(`/api/rooms/${state.network.code}/rematch`, { method: "POST", body: JSON.stringify({ token: state.network.token, version: state.network.version }) });
+    startNetworkMatch(data);
+  } catch (error) { elements.resultCopy.textContent = error.message; }
+  finally { elements.rematchButton.disabled = false; }
+}
+
+async function restoreNetworkRoom() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(ROOM_KEY));
+    if (!saved || !/^[A-Z2-9]{6}$/.test(saved.code) || typeof saved.token !== "string") return;
+    setMode("network");
+    const data = await roomRequest(`/api/rooms/${saved.code}?token=${encodeURIComponent(saved.token)}`);
+    beginRoom({ ...data, ...saved });
+    if (data.status === "waiting") showWaitingRoom(saved.code, "Room restored", "Share this code with the other player.");
+    else startNetworkMatch(data);
+  } catch { clearNetwork(); }
+}
+
+function cacheElements() {
+  const ids = ["menu-screen", "game-screen", "sound-button", "pause-button", "player-picker", "network-picker", "play-button", "create-room-button", "join-room-form", "room-code-input", "network-error", "how-button", "how-dialog", "pause-dialog", "room-dialog", "room-title", "room-copy", "room-code", "room-hint", "room-status", "cancel-room-button", "result-dialog", "resume-button", "restart-button", "quit-button", "home-button", "rematch-button", "result-menu-button", "board", "players-list", "turn-name", "turn-help", "turn-banner", "turn-counter", "turn-dot", "status", "result-title", "result-copy", "winner-orb"];
+  ids.forEach((id) => { elements[id.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())] = document.getElementById(id); });
+}
+
+function init() {
+  cacheElements(); loadSettings(); setMode(state.mode); setPlayers(state.playerCount); elements.soundButton.classList.toggle("muted", !state.sound);
+  document.querySelectorAll("[data-mode]").forEach((button) => button.addEventListener("click", () => setMode(button.dataset.mode)));
+  document.querySelectorAll("[data-players]").forEach((button) => button.addEventListener("click", () => setPlayers(Number(button.dataset.players))));
+  document.querySelectorAll("[data-close]").forEach((button) => button.addEventListener("click", () => document.getElementById(button.dataset.close).close()));
+  elements.playButton.addEventListener("click", startMatch); elements.howButton.addEventListener("click", () => elements.howDialog.showModal());
+  elements.createRoomButton.addEventListener("click", createRoom); elements.joinRoomForm.addEventListener("submit", joinRoom);
+  elements.roomCodeInput.addEventListener("input", () => { elements.roomCodeInput.value = elements.roomCodeInput.value.toUpperCase().replace(/[^A-Z2-9]/g, ""); setNetworkError(""); });
+  elements.roomCode.addEventListener("click", async () => { try { await navigator.clipboard.writeText(elements.roomCode.textContent); elements.roomHint.textContent = "Copied!"; } catch { elements.roomHint.textContent = "Select and copy this code"; } });
+  elements.cancelRoomButton.addEventListener("click", returnToMenu);
+  elements.soundButton.addEventListener("click", toggleSound); elements.pauseButton.addEventListener("click", pause); elements.resumeButton.addEventListener("click", resume);
+  elements.restartButton.addEventListener("click", () => { elements.pauseDialog.close(); gameplayStop(); startMatch(); });
+  elements.quitButton.addEventListener("click", returnToMenu); elements.homeButton.addEventListener("click", () => { if (!state.playing || confirm("Quit the current match?")) returnToMenu(); });
+  elements.rematchButton.addEventListener("click", rematch); elements.resultMenuButton.addEventListener("click", returnToMenu);
+  document.addEventListener("visibilitychange", () => { if (!state.playing) return; if (document.hidden) gameplayStop(); else { gameplayStart(); if (state.mode === "network") pollRoom(); } });
+  document.addEventListener("touchend", () => { if (state.audio?.state === "suspended") state.audio.resume(); }, { passive: true });
+  restoreNetworkRoom();
+}
+
+init();

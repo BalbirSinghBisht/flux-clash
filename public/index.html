@@ -44,6 +44,11 @@
               <span class="mode-icon" aria-hidden="true">●●</span>
               <span><strong>Pass &amp; Play</strong><small>2–4 players, one device</small></span>
             </button>
+            <button class="mode-card" type="button" data-mode="network" aria-pressed="false">
+              <span class="mode-icon network-icon" aria-hidden="true">⌁</span>
+              <span><strong>Join Code</strong><small>Play on two devices</small></span>
+              <i>NEW</i>
+            </button>
           </div>
           <div id="player-picker" class="player-picker" hidden>
             <span>PLAYERS</span>
@@ -52,6 +57,16 @@
               <button type="button" data-players="3" aria-pressed="false">3</button>
               <button type="button" data-players="4" aria-pressed="false">4</button>
             </div>
+          </div>
+          <div id="network-picker" class="network-picker" hidden>
+            <button class="play-button" id="create-room-button" type="button"><span>CREATE ROOM</span><i aria-hidden="true">＋</i></button>
+            <span>OR</span>
+            <form id="join-room-form">
+              <label for="room-code-input">ROOM CODE</label>
+              <input id="room-code-input" name="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123" aria-describedby="network-error" />
+              <button type="submit">JOIN</button>
+            </form>
+            <p id="network-error" role="alert"></p>
           </div>
           <button class="play-button" id="play-button" type="button"><span>IGNITE MATCH</span><i aria-hidden="true">✦</i></button>
         </div>
@@ -103,6 +118,17 @@
         <button class="primary-button" id="resume-button" type="button">RESUME</button>
         <button class="text-button" id="restart-button" type="button">Restart match</button>
         <button class="text-button" id="quit-button" type="button">Quit to menu</button>
+      </div>
+    </dialog>
+
+    <dialog id="room-dialog" class="modal compact-modal">
+      <div class="modal-card compact room-card">
+        <button class="modal-close" id="cancel-room-button" type="button" aria-label="Cancel room">×</button>
+        <span class="eyebrow">PRIVATE MATCH</span><h2 id="room-title">Room created</h2>
+        <p id="room-copy">Share this code with the other player.</p>
+        <button class="room-code" id="room-code" type="button" aria-label="Copy room code">------</button>
+        <small id="room-hint">Tap the code to copy</small>
+        <div class="waiting-line"><i></i><span id="room-status">Waiting for player 2…</span></div>
       </div>
     </dialog>
 

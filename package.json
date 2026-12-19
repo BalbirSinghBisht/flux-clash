@@ -1,0 +1,9 @@
+{
+  "name": "flux-clash-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test public/core.test.js && node scripts/validate.mjs"
+  }
+}
