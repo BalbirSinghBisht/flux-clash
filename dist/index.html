@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#070917" />
+    <meta name="description" content="Spark cascades, capture the grid, and become the last color standing." />
+    <title>Flux Clash</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+  </head>
+  <body>
+    <div class="backdrop" aria-hidden="true"><i></i><i></i><i></i></div>
+    <main class="app" aria-label="Flux Clash strategy game">
+      <header class="topbar">
+        <button class="brand" id="home-button" type="button" aria-label="Return to menu">
+          <span class="brand-orbit" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span><strong>FLUX CLASH</strong><small>CHAIN THE GRID</small></span>
+        </button>
+        <div class="top-actions">
+          <button class="icon-button" id="sound-button" type="button" aria-label="Mute sound" title="Sound">
+            <svg class="sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Zm12.5 3a3.5 3.5 0 0 0-2-3.16v6.32a3.5 3.5 0 0 0 2-3.16Zm-2-7.18v2.06a5.5 5.5 0 0 1 0 10.24v2.06a7.5 7.5 0 0 0 0-14.36Z" /></svg>
+            <svg class="sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="m4.3 3 16.2 16.2-1.3 1.3-4.7-4.7v3.4L8 15H4V9h2.7L3 4.3 4.3 3ZM13 5v5.7L8.3 6H8l5-4v3Zm5.1 7c0-1.7-1-3.3-2.4-4V5.8a6.5 6.5 0 0 1 3.6 9.3l-1.5-1.5c.2-.5.3-1 .3-1.6Z" /></svg>
+          </button>
+          <button class="icon-button" id="pause-button" type="button" aria-label="Pause game" title="Pause" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7V5Zm6 0h4v14h-4V5Z" /></svg>
+          </button>
+        </div>
+      </header>
+
+      <section id="menu-screen" class="screen menu-screen">
+        <div class="hero-copy">
+          <span class="eyebrow">TACTICAL CASCADE</span>
+          <h1>One spark.<br /><em>Every cell reacts.</em></h1>
+          <p>Build critical mass, trigger dazzling chain reactions, and capture every rival orb.</p>
+          <div class="mode-picker" role="group" aria-label="Choose game mode">
+            <button class="mode-card selected" type="button" data-mode="ai" aria-pressed="true">
+              <span class="mode-icon bot-icon" aria-hidden="true">✦</span>
+              <span><strong>Solo Duel</strong><small>Outsmart the Nova AI</small></span>
+              <i>POPULAR</i>
+            </button>
+            <button class="mode-card" type="button" data-mode="local" aria-pressed="false">
+              <span class="mode-icon" aria-hidden="true">●●</span>
+              <span><strong>Pass &amp; Play</strong><small>2–4 players, one device</small></span>
+            </button>
+          </div>
+          <div id="player-picker" class="player-picker" hidden>
+            <span>PLAYERS</span>
+            <div role="group" aria-label="Number of players">
+              <button class="selected" type="button" data-players="2" aria-pressed="true">2</button>
+              <button type="button" data-players="3" aria-pressed="false">3</button>
+              <button type="button" data-players="4" aria-pressed="false">4</button>
+            </div>
+          </div>
+          <button class="play-button" id="play-button" type="button"><span>IGNITE MATCH</span><i aria-hidden="true">✦</i></button>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="reactor-ring ring-one"></div><div class="reactor-ring ring-two"></div>
+          <div class="reactor-core"><i></i><i></i><i></i></div>
+          <span class="particle p1"></span><span class="particle p2"></span><span class="particle p3"></span><span class="particle p4"></span>
+          <div class="tip-card"><b>2</b><span>CRITICAL<br />MASS</span></div>
+        </div>
+        <button class="how-button" id="how-button" type="button">How to play</button>
+      </section>
+
+      <section id="game-screen" class="screen game-screen" hidden>
+        <aside class="match-panel">
+          <div><span class="eyebrow">CURRENT TURN</span><h2 id="turn-name">Your turn</h2><p id="turn-help">Choose an empty cell or one you own.</p></div>
+          <div id="players-list" class="players-list" aria-label="Player status"></div>
+          <div class="legend">
+            <span><i class="corner-cell"></i> Corners burst at 2</span>
+            <span><i class="edge-cell"></i> Edges burst at 3</span>
+            <span><i class="center-cell"></i> Center bursts at 4</span>
+          </div>
+        </aside>
+        <div class="board-wrap">
+          <div class="turn-banner"><span id="turn-dot"></span><strong id="turn-banner">YOUR MOVE</strong><small id="turn-counter">TURN 1</small></div>
+          <div id="board" class="board" role="grid" aria-label="6 by 9 Flux Clash board"></div>
+          <div id="status" class="status" role="status" aria-live="polite">Place your first orb</div>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="how-dialog" class="modal">
+      <div class="modal-card">
+        <button class="modal-close" type="button" data-close="how-dialog" aria-label="Close instructions">×</button>
+        <span class="eyebrow">QUICK START</span><h2>Own the reaction</h2>
+        <div class="rules-grid">
+          <div><b>01</b><span><strong>Place</strong><small>Add an orb to an empty cell or a cell in your color.</small></span></div>
+          <div><b>02</b><span><strong>Overload</strong><small>Reach a cell's limit to burst into its neighbors.</small></span></div>
+          <div><b>03</b><span><strong>Capture</strong><small>Your burst converts every neighboring orb to your color.</small></span></div>
+          <div><b>04</b><span><strong>Conquer</strong><small>Remove every rival color from the grid to win.</small></span></div>
+        </div>
+        <p class="rule-note">Tip: corners burst fastest. Use them to start long cascades.</p>
+        <button class="primary-button" type="button" data-close="how-dialog">GOT IT</button>
+      </div>
+    </dialog>
+
+    <dialog id="pause-dialog" class="modal compact-modal">
+      <div class="modal-card compact">
+        <span class="eyebrow">MATCH PAUSED</span><h2>Hold that spark</h2><p>Your board is safe.</p>
+        <button class="primary-button" id="resume-button" type="button">RESUME</button>
+        <button class="text-button" id="restart-button" type="button">Restart match</button>
+        <button class="text-button" id="quit-button" type="button">Quit to menu</button>
+      </div>
+    </dialog>
+
+    <dialog id="result-dialog" class="modal compact-modal">
+      <div class="modal-card compact result-card">
+        <div class="winner-orb" id="winner-orb" aria-hidden="true"><i></i><i></i><i></i></div>
+        <span class="eyebrow">GRID CONQUERED</span><h2 id="result-title">You win!</h2><p id="result-copy">A perfect cascade.</p>
+        <button class="primary-button" id="rematch-button" type="button">REMATCH</button>
+        <button class="text-button" id="result-menu-button" type="button">Back to menu</button>
+      </div>
+    </dialog>
+
+    <noscript>This game requires JavaScript to play.</noscript>
+    <script type="module" src="game.js"></script>
+  </body>
+</html>

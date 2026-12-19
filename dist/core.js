@@ -1,0 +1,68 @@
+export const ROWS = 9;
+export const COLS = 6;
+
+export const createBoard = () => Array.from({ length: ROWS * COLS }, () => ({ owner: -1, count: 0 }));
+
+export function neighbors(index) {
+  const row = Math.floor(index / COLS);
+  const column = index % COLS;
+  const result = [];
+  if (row > 0) result.push(index - COLS);
+  if (row < ROWS - 1) result.push(index + COLS);
+  if (column > 0) result.push(index - 1);
+  if (column < COLS - 1) result.push(index + 1);
+  return result;
+}
+
+export const capacity = (index) => neighbors(index).length;
+export const isLegalMove = (board, index, player) => Number.isInteger(index) && index >= 0 && index < board.length && (board[index].owner === -1 || board[index].owner === player);
+
+export function resolveMove(source, index, player) {
+  if (!isLegalMove(source, index, player)) return null;
+  const board = source.map((cell) => ({ ...cell }));
+  const queue = [index];
+  const bursts = [];
+  board[index] = { owner: player, count: board[index].count + 1 };
+
+  // shortcut: pathological non-stabilizing boards stop after 5,000 bursts, upgrade to cycle resolution if custom board sizes are added.
+  for (let step = 0; queue.length && step < 5000; step += 1) {
+    const cellIndex = queue.shift();
+    const cell = board[cellIndex];
+    const limit = capacity(cellIndex);
+    if (cell.count < limit) continue;
+    cell.count -= limit;
+    if (cell.count === 0) cell.owner = -1;
+    const adjacent = neighbors(cellIndex);
+    bursts.push({ from: cellIndex, to: adjacent });
+    adjacent.forEach((neighbor) => {
+      board[neighbor].owner = player;
+      board[neighbor].count += 1;
+      if (board[neighbor].count >= capacity(neighbor)) queue.push(neighbor);
+    });
+    if (cell.count >= limit) queue.push(cellIndex);
+  }
+  return { board, bursts };
+}
+
+export function orbCounts(board, playerCount) {
+  const counts = Array(playerCount).fill(0);
+  board.forEach((cell) => { if (cell.owner >= 0 && cell.owner < playerCount) counts[cell.owner] += cell.count; });
+  return counts;
+}
+
+export function chooseAiMove(board, player, random = Math.random) {
+  const legal = board.flatMap((cell, index) => cell.owner === -1 || cell.owner === player ? [index] : []);
+  let bestScore = -Infinity;
+  let best = [];
+  legal.forEach((index) => {
+    const adjacent = neighbors(index);
+    const limit = capacity(index);
+    const willBurst = board[index].count + 1 >= limit;
+    const enemyValue = adjacent.reduce((total, neighbor) => total + (board[neighbor].owner >= 0 && board[neighbor].owner !== player ? board[neighbor].count + 2 : 0), 0);
+    const threatened = adjacent.some((neighbor) => board[neighbor].owner !== player && board[neighbor].owner >= 0 && board[neighbor].count === capacity(neighbor) - 1);
+    const score = (willBurst ? 18 + enemyValue * 5 : 0) + (limit === 2 ? 6 : limit === 3 ? 2 : 0) + board[index].count * 2 - (threatened && !willBurst ? 7 : 0) + random();
+    if (score > bestScore) { bestScore = score; best = [index]; }
+    else if (score === bestScore) best.push(index);
+  });
+  return best[Math.floor(random() * best.length)];
+}
