@@ -1,0 +1,16 @@
+.player-picker{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px;max-width:530px;margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(135deg,rgba(18,22,46,.92),rgba(10,12,28,.76))}
+.player-picker>span,.room-size-picker>span{font-size:.58rem;font-weight:900;letter-spacing:.14em;color:var(--muted);white-space:nowrap}
+.player-picker .player-count-options,.room-size-picker .player-count-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:4px;border:1px solid var(--line);border-radius:13px;background:rgba(8,10,25,.82)}
+.player-count-options button{width:auto;min-width:0;height:42px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--muted);cursor:pointer;transition:background .18s,border-color .18s,color .18s}
+.player-count-options button:hover{background:rgba(255,255,255,.05);color:#fff}
+.player-count-options button.selected{border-color:rgba(118,247,220,.55);background:linear-gradient(135deg,rgba(118,247,220,.18),rgba(157,131,255,.12));color:#fff;box-shadow:0 0 16px rgba(118,247,220,.08)}
+.player-count-options button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.player-count-options b{font-size:1rem;line-height:1}
+.player-count-options small{font-size:.46rem;font-weight:900;letter-spacing:.1em;line-height:1;color:inherit}
+.room-size-picker{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px;margin:0}
+.room-size-picker .player-count-options{width:100%}
+.leave-button{height:40px;padding:0 14px;border:1px solid rgba(255,92,145,.28);border-radius:12px;background:rgba(255,92,145,.08);color:#ff91b5;font-size:.62rem;font-weight:900;letter-spacing:.12em;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.leave-button:hover:not(:disabled){border-color:#ff7ca8;background:rgba(255,92,145,.14);color:#fff}
+.leave-button:disabled{opacity:.55;cursor:wait}
+.leave-button[hidden]{display:none}
+@media(max-width:760px){.player-picker{grid-template-columns:1fr;gap:7px;padding:10px 12px}.room-size-picker{grid-template-columns:1fr;gap:7px}.room-size-picker>span{text-align:left}.leave-button{height:36px;padding-inline:9px;font-size:.52rem}}

@@ -6,6 +6,7 @@ const output = resolve(root, "dist");
 const publicFiles = {
   "/index.html": ["index.html", "text/html; charset=utf-8"],
   "/styles.css": ["styles.css", "text/css; charset=utf-8"],
+  "/player-count.css": ["player-count.css", "text/css; charset=utf-8"],
   "/game.js": ["game.js", "text/javascript; charset=utf-8"],
   "/core.js": ["core.js", "text/javascript; charset=utf-8"],
   "/sdk.js": ["sdk.js", "text/javascript; charset=utf-8"],

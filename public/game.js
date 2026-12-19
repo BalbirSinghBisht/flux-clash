@@ -114,6 +114,8 @@ function showScreen(screen) {
   elements.menuScreen.hidden = screen !== "menu";
   elements.gameScreen.hidden = screen !== "game";
   elements.pauseButton.disabled = screen !== "game" || state.mode === "network";
+  elements.leaveButton.hidden = screen !== "game" || state.mode !== "network";
+  elements.leaveButton.disabled = false;
 }
 
 function startMatch() {
@@ -131,6 +133,47 @@ function returnToMenu() {
   state.playing = false; state.busy = false; clearNetwork();
   [elements.pauseDialog, elements.resultDialog, elements.roomDialog].forEach((dialog) => { if (dialog.open) dialog.close(); });
   showScreen("menu");
+}
+
+async function leaveNetworkMatch() {
+  const network = state.network;
+  if (!network) { returnToMenu(); return; }
+  if (network.leaveSent) return;
+  network.leaveSent = true;
+  elements.leaveButton.disabled = true;
+  try {
+    await roomRequest(`/api/rooms/${network.code}/leave`, { method: "POST", body: JSON.stringify({ token: network.token }) });
+    returnToMenu();
+  } catch (error) {
+    network.leaveSent = false;
+    notifyNetworkLeave(network);
+    returnToMenu();
+    setNetworkError(`Could not notify the other players: ${error.message}`);
+  }
+}
+
+function notifyNetworkLeave(network = state.network) {
+  if (!network || network.leaveSent) return;
+  network.leaveSent = true;
+  const path = `/api/rooms/${network.code}/leave`;
+  const body = JSON.stringify({ token: network.token });
+  try {
+    const queued = navigator.sendBeacon(path, new Blob([body], { type: "application/json" }));
+    if (!queued) void fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true }).catch(() => {});
+  } catch {
+    void fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true }).catch(() => {});
+  }
+}
+
+function exitMatch() {
+  if (state.mode !== "network" || !state.network) { returnToMenu(); return; }
+  if (confirm("Leave this match? All players will return to the menu.")) void leaveNetworkMatch();
+}
+
+function handleRoomAbandoned() {
+  returnToMenu();
+  setMode("network");
+  setNetworkError("A player left the room. Everyone returned to the home screen.");
 }
 
 function winner() {
@@ -196,6 +239,7 @@ function finishMatch(player) {
 
 function setMode(mode) {
   state.mode = mode; if (mode !== "local") state.playerCount = 2;
+  setNetworkError("");
   document.querySelectorAll("[data-mode]").forEach((button) => { const selected = button.dataset.mode === mode; button.classList.toggle("selected", selected); button.setAttribute("aria-pressed", selected); });
   elements.playerPicker.hidden = mode !== "local";
   elements.networkPicker.hidden = mode !== "network";
@@ -223,9 +267,19 @@ function pause() { if (!state.playing || state.busy || state.mode === "network")
 function resume() { elements.pauseDialog.close(); gameplayStart(); ensureAudio(); }
 
 async function roomRequest(path, options = {}) {
-  const response = await fetch(path, { ...options, headers: { "content-type": "application/json", ...(options.headers || {}) } });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "Could not reach the room server");
+  let response;
+  try {
+    response = await fetch(path, { ...options, headers: { "content-type": "application/json", ...(options.headers || {}) } });
+  } catch (caught) {
+    throw new Error("Room server is unreachable. Run `npm run dev` locally or use the hosted multiplayer game.", { cause: caught });
+  }
+  const isJson = response.headers.get("content-type")?.includes("application/json");
+  const data = isJson ? await response.json().catch(() => null) : null;
+  if (!response.ok) {
+    if (typeof data?.error === "string") throw new Error(data.error);
+    throw new Error("Room server is unavailable. Run `npm run dev` locally or use the hosted multiplayer game.");
+  }
+  if (!data || typeof data !== "object") throw new Error("Room server returned an invalid response.");
   return data;
 }
 
@@ -275,11 +329,12 @@ function startNetworkMatch(data) {
   showScreen("game"); buildBoard(); renderTurn(); gameplayStart(); sound(420, .12, "triangle");
 }
 
-async function applyNetworkState(data) {
-  if (!state.network || data.version <= state.network.version) return;
+async function applyNetworkState(data, network = state.network) {
+  if (!network || state.network !== network || data.version <= network.version) return;
   state.busy = true; renderBoard();
   if (state.playing && data.lastBursts?.length) await animateBursts(data.lastBursts, data.lastPlayer);
-  state.board = data.board; state.current = data.current; state.turn = data.turn; state.moved = data.moved; state.network.version = data.version; state.busy = false;
+  if (state.network !== network) return;
+  state.board = data.board; state.current = data.current; state.turn = data.turn; state.moved = data.moved; network.version = data.version; state.busy = false;
   if (data.status === "active") {
     if (!state.playing) startNetworkMatch(data); else renderTurn();
   } else if (data.status === "finished") {
@@ -288,40 +343,51 @@ async function applyNetworkState(data) {
 }
 
 async function pollRoom() {
-  if (!state.network || state.polling) return;
+  const network = state.network;
+  if (!network || state.polling) return;
   state.polling = true;
   try {
-    const data = await roomRequest(`/api/rooms/${state.network.code}?token=${encodeURIComponent(state.network.token)}`);
-    if (data.status === "waiting") {
+    const data = await roomRequest(`/api/rooms/${network.code}?token=${encodeURIComponent(network.token)}`);
+    if (state.network !== network) return;
+    if (data.status === "abandoned") {
+      handleRoomAbandoned();
+    } else if (data.status === "waiting") {
       const remaining = data.playerCount - data.joinedPlayers;
       elements.roomStatus.textContent = `Waiting for ${remaining} more player${remaining === 1 ? "" : "s"}…`;
     }
     else if (!state.playing && data.status === "active") startNetworkMatch(data);
     else await applyNetworkState(data);
   } catch (error) {
+    if (state.network !== network) return;
     if (state.playing) elements.status.textContent = `${error.message} · reconnecting…`;
     else elements.roomStatus.textContent = `${error.message} · retrying…`;
-  } finally { state.polling = false; }
+  } finally { if (state.network === network) state.polling = false; }
 }
 
 async function submitNetworkMove(index) {
-  if (state.current !== state.network.player) return;
+  const network = state.network;
+  if (!network || state.current !== network.player) return;
   state.busy = true; renderBoard();
   try {
-    const data = await roomRequest(`/api/rooms/${state.network.code}/move`, { method: "POST", body: JSON.stringify({ token: state.network.token, index, version: state.network.version }) });
-    await applyNetworkState(data);
+    const data = await roomRequest(`/api/rooms/${network.code}/move`, { method: "POST", body: JSON.stringify({ token: network.token, index, version: network.version }) });
+    if (state.network !== network) return;
+    await applyNetworkState(data, network);
   } catch (error) {
+    if (state.network !== network) return;
     state.busy = false; showInvalidMove(index, error.message); await pollRoom();
   }
 }
 
 async function rematch() {
   if (state.mode !== "network") { elements.resultDialog.close(); startMatch(); return; }
+  const network = state.network;
+  if (!network) return;
   elements.rematchButton.disabled = true;
   try {
-    const data = await roomRequest(`/api/rooms/${state.network.code}/rematch`, { method: "POST", body: JSON.stringify({ token: state.network.token, version: state.network.version }) });
+    const data = await roomRequest(`/api/rooms/${network.code}/rematch`, { method: "POST", body: JSON.stringify({ token: network.token, version: network.version }) });
+    if (state.network !== network) return;
     startNetworkMatch(data);
-  } catch (error) { elements.resultCopy.textContent = error.message; }
+  } catch (error) { if (state.network === network) elements.resultCopy.textContent = error.message; }
   finally { elements.rematchButton.disabled = false; }
 }
 
@@ -331,6 +397,11 @@ async function restoreNetworkRoom() {
     if (!saved || !/^[A-Z2-9]{6}$/.test(saved.code) || typeof saved.token !== "string") return;
     setMode("network");
     const data = await roomRequest(`/api/rooms/${saved.code}?token=${encodeURIComponent(saved.token)}`);
+    if (data.status === "abandoned") {
+      clearNetwork();
+      setNetworkError("This room was closed because a player left.");
+      return;
+    }
     beginRoom({ ...data, ...saved });
     if (data.status === "waiting") showWaitingRoom(data, "Room restored", "Share this code with the other players.");
     else startNetworkMatch(data);
@@ -338,7 +409,7 @@ async function restoreNetworkRoom() {
 }
 
 function cacheElements() {
-  const ids = ["menu-screen", "game-screen", "sound-button", "pause-button", "player-picker", "network-picker", "play-button", "create-room-button", "join-room-form", "room-code-input", "network-error", "how-button", "how-dialog", "pause-dialog", "room-dialog", "room-title", "room-copy", "room-code", "room-hint", "room-status", "cancel-room-button", "result-dialog", "resume-button", "restart-button", "quit-button", "home-button", "rematch-button", "result-menu-button", "board", "players-list", "turn-name", "turn-help", "turn-banner", "turn-counter", "turn-dot", "status", "result-title", "result-copy", "winner-orb"];
+  const ids = ["menu-screen", "game-screen", "sound-button", "pause-button", "leave-button", "player-picker", "network-picker", "play-button", "create-room-button", "join-room-form", "room-code-input", "network-error", "how-button", "how-dialog", "pause-dialog", "room-dialog", "room-title", "room-copy", "room-code", "room-hint", "room-status", "cancel-room-button", "result-dialog", "resume-button", "restart-button", "quit-button", "home-button", "rematch-button", "result-menu-button", "board", "players-list", "turn-name", "turn-help", "turn-banner", "turn-counter", "turn-dot", "status", "result-title", "result-copy", "winner-orb"];
   ids.forEach((id) => { elements[id.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())] = document.getElementById(id); });
 }
 
@@ -352,13 +423,15 @@ function init() {
   elements.createRoomButton.addEventListener("click", createRoom); elements.joinRoomForm.addEventListener("submit", joinRoom);
   elements.roomCodeInput.addEventListener("input", () => { elements.roomCodeInput.value = elements.roomCodeInput.value.toUpperCase().replace(/[^A-Z2-9]/g, ""); setNetworkError(""); });
   elements.roomCode.addEventListener("click", async () => { try { await navigator.clipboard.writeText(elements.roomCode.textContent); elements.roomHint.textContent = "Copied!"; } catch { elements.roomHint.textContent = "Select and copy this code"; } });
-  elements.cancelRoomButton.addEventListener("click", returnToMenu);
+  elements.cancelRoomButton.addEventListener("click", () => { if (state.network) void leaveNetworkMatch(); else returnToMenu(); });
+  elements.leaveButton.addEventListener("click", exitMatch);
   elements.soundButton.addEventListener("click", toggleSound); elements.pauseButton.addEventListener("click", pause); elements.resumeButton.addEventListener("click", resume);
   elements.restartButton.addEventListener("click", () => { elements.pauseDialog.close(); gameplayStop(); startMatch(); });
-  elements.quitButton.addEventListener("click", returnToMenu); elements.homeButton.addEventListener("click", () => { if (!state.playing || confirm("Quit the current match?")) returnToMenu(); });
-  elements.rematchButton.addEventListener("click", rematch); elements.resultMenuButton.addEventListener("click", returnToMenu);
+  elements.quitButton.addEventListener("click", returnToMenu); elements.homeButton.addEventListener("click", () => { if (!state.playing || confirm("Quit the current match?")) exitMatch(); });
+  elements.rematchButton.addEventListener("click", rematch); elements.resultMenuButton.addEventListener("click", exitMatch);
   document.addEventListener("visibilitychange", () => { if (!state.playing) return; if (document.hidden) gameplayStop(); else { gameplayStart(); if (state.mode === "network") pollRoom(); } });
   document.addEventListener("touchend", () => { if (state.audio?.state === "suspended") state.audio.resume(); }, { passive: true });
+  window.addEventListener("pagehide", () => notifyNetworkLeave());
   restoreNetworkRoom();
 }
 

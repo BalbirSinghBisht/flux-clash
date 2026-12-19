@@ -71,6 +71,7 @@ async function joinRoom(db, code) {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const row = await findRoom(db, code);
     if (!row) return error("Room not found.", 404);
+    if (row.status === "abandoned") return error("This room was closed because a player left.", 409);
     if (row.status !== "waiting" || joinedPlayers(row) >= row.max_players) return error("This room is already full.", 409);
     const tokens = playerTokens(row);
     const player = tokens.slice(0, row.max_players).findIndex((value) => !value);
@@ -135,10 +136,22 @@ async function rematch(db, code, request) {
   return json(roomPayload(await findRoom(db, code)));
 }
 
+async function leaveRoom(db, code, request) {
+  const body = await readBody(request);
+  const row = await findRoom(db, code);
+  if (!row) return error("Room not found or expired.", 404);
+  if (playerFor(row, body.token) < 0) return error("Room access expired.", 403);
+  if (row.status !== "abandoned") {
+    await db.prepare("UPDATE rooms SET status = 'abandoned', version = version + 1, updated_at = ? WHERE code = ? AND status != 'abandoned'")
+      .bind(Date.now(), code).run();
+  }
+  return json(roomPayload(await findRoom(db, code)));
+}
+
 async function api(request, env, pathname) {
   if (!env.DB) return error("Room service is unavailable.", 503);
   if (pathname === "/api/rooms" && request.method === "POST") return createRoom(env.DB, request);
-  const match = pathname.match(/^\/api\/rooms\/([A-Z2-9]{6})(?:\/(join|move|rematch))?$/);
+  const match = pathname.match(/^\/api\/rooms\/([A-Z2-9]{6})(?:\/(join|move|rematch|leave))?$/);
   if (!match) return error("Not found.", 404);
   const code = normalizeCode(match[1]);
   const action = match[2];
@@ -147,6 +160,7 @@ async function api(request, env, pathname) {
   if (action === "join" && request.method === "POST") return joinRoom(env.DB, code);
   if (action === "move" && request.method === "POST") return move(env.DB, code, request);
   if (action === "rematch" && request.method === "POST") return rematch(env.DB, code, request);
+  if (action === "leave" && request.method === "POST") return leaveRoom(env.DB, code, request);
   return error("Method not allowed.", 405);
 }
 
@@ -154,7 +168,7 @@ function serveAsset(pathname) {
   const key = pathname === "/" ? "/index.html" : pathname;
   const asset = assets[key];
   if (!asset) return new Response("Not found", { status: 404 });
-  return new Response(asset.body, { headers: { "content-type": asset.type, "cache-control": key === "/index.html" ? "no-cache" : "public, max-age=3600" } });
+  return new Response(asset.body, { headers: { "content-type": asset.type, "cache-control": "no-cache" } });
 }
 
 export default {

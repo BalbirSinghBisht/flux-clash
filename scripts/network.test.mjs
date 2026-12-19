@@ -76,3 +76,41 @@ test("four clients create, fill, exchange authorized moves, and rematch", async 
   const rematch = await call(env, `/api/rooms/${created.data.code}/rematch`, "POST", { token: player2.data.token, version: 4 });
   assert.equal(rematch.status, 200); assert.equal(rematch.data.status, "active"); assert.equal(rematch.data.version, 5); assert.deepEqual(rematch.data.moved, [false, false, false, false]);
 });
+
+test("a player leaving a room sends every participant back to the menu", async () => {
+  const env = await makeEnv();
+  const host = await call(env, "/api/rooms", "POST", { players: 2 });
+  const guest = await call(env, `/api/rooms/${host.data.code}/join`, "POST", {});
+
+  const unauthorized = await call(env, `/api/rooms/${host.data.code}/leave`, "POST", { token: "wrong" });
+  assert.equal(unauthorized.status, 403);
+  assert.equal((await call(env, `/api/rooms/${host.data.code}?token=${host.data.token}`)).data.status, "active");
+
+  const left = await call(env, `/api/rooms/${host.data.code}/leave`, "POST", { token: guest.data.token });
+  assert.equal(left.status, 200);
+  assert.equal(left.data.status, "abandoned");
+  assert.equal(left.data.version, 1);
+
+  const hostState = await call(env, `/api/rooms/${host.data.code}?token=${host.data.token}`);
+  const guestState = await call(env, `/api/rooms/${host.data.code}?token=${guest.data.token}`);
+  assert.equal(hostState.data.status, "abandoned");
+  assert.equal(guestState.data.status, "abandoned");
+  const blockedMove = await call(env, `/api/rooms/${host.data.code}/move`, "POST", { token: host.data.token, index: 0, version: 1 });
+  assert.equal(blockedMove.status, 409);
+  const repeatedLeave = await call(env, `/api/rooms/${host.data.code}/leave`, "POST", { token: host.data.token });
+  assert.equal(repeatedLeave.data.version, 1);
+});
+
+test("leaving a waiting room prevents more players from joining", async () => {
+  const env = await makeEnv();
+  const host = await call(env, "/api/rooms", "POST", { players: 3 });
+  const guest = await call(env, `/api/rooms/${host.data.code}/join`, "POST", {});
+
+  const left = await call(env, `/api/rooms/${host.data.code}/leave`, "POST", { token: host.data.token });
+  assert.equal(left.data.status, "abandoned");
+
+  const lateJoin = await call(env, `/api/rooms/${host.data.code}/join`, "POST", {});
+  assert.equal(lateJoin.status, 409);
+  assert.equal(lateJoin.data.error, "This room was closed because a player left.");
+  assert.equal((await call(env, `/api/rooms/${host.data.code}?token=${guest.data.token}`)).data.status, "abandoned");
+});

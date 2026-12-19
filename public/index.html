@@ -8,6 +8,7 @@
     <title>Flux Clash</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="player-count.css" />
     <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
   </head>
   <body>
@@ -19,6 +20,7 @@
           <span><strong>FLUX CLASH</strong><small>CHAIN THE GRID</small></span>
         </button>
         <div class="top-actions">
+          <button class="leave-button" id="leave-button" type="button" hidden>LEAVE MATCH</button>
           <button class="icon-button" id="sound-button" type="button" aria-label="Mute sound" title="Sound">
             <svg class="sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Zm12.5 3a3.5 3.5 0 0 0-2-3.16v6.32a3.5 3.5 0 0 0 2-3.16Zm-2-7.18v2.06a5.5 5.5 0 0 1 0 10.24v2.06a7.5 7.5 0 0 0 0-14.36Z" /></svg>
             <svg class="sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="m4.3 3 16.2 16.2-1.3 1.3-4.7-4.7v3.4L8 15H4V9h2.7L3 4.3 4.3 3ZM13 5v5.7L8.3 6H8l5-4v3Zm5.1 7c0-1.7-1-3.3-2.4-4V5.8a6.5 6.5 0 0 1 3.6 9.3l-1.5-1.5c.2-.5.3-1 .3-1.6Z" /></svg>
@@ -46,25 +48,25 @@
             </button>
             <button class="mode-card" type="button" data-mode="network" aria-pressed="false">
               <span class="mode-icon network-icon" aria-hidden="true">⌁</span>
-              <span><strong>Join Code</strong><small>Play on two devices</small></span>
+              <span><strong>Join Code</strong><small>Play on 2–4 devices</small></span>
               <i>NEW</i>
             </button>
           </div>
           <div id="player-picker" class="player-picker" hidden>
             <span>PLAYERS</span>
-            <div role="group" aria-label="Number of players">
-              <button class="selected" type="button" data-players="2" aria-pressed="true">2</button>
-              <button type="button" data-players="3" aria-pressed="false">3</button>
-              <button type="button" data-players="4" aria-pressed="false">4</button>
+            <div class="player-count-options" role="group" aria-label="Number of players">
+              <button class="selected" type="button" data-players="2" aria-pressed="true"><b>2</b><small>DUEL</small></button>
+              <button type="button" data-players="3" aria-pressed="false"><b>3</b><small>TRIO</small></button>
+              <button type="button" data-players="4" aria-pressed="false"><b>4</b><small>SQUAD</small></button>
             </div>
           </div>
           <div id="network-picker" class="network-picker" hidden>
             <div class="room-size-picker">
-              <span>ROOM SIZE</span>
-              <div role="group" aria-label="Network room size">
-                <button class="selected" type="button" data-room-players="2" aria-pressed="true">2</button>
-                <button type="button" data-room-players="3" aria-pressed="false">3</button>
-                <button type="button" data-room-players="4" aria-pressed="false">4</button>
+              <span>PLAYERS IN ROOM</span>
+              <div class="player-count-options" role="group" aria-label="Network room size">
+                <button class="selected" type="button" data-room-players="2" aria-pressed="true"><b>2</b><small>DUEL</small></button>
+                <button type="button" data-room-players="3" aria-pressed="false"><b>3</b><small>TRIO</small></button>
+                <button type="button" data-room-players="4" aria-pressed="false"><b>4</b><small>SQUAD</small></button>
               </div>
             </div>
             <button class="play-button" id="create-room-button" type="button"><span>CREATE ROOM</span><i aria-hidden="true">＋</i></button>
