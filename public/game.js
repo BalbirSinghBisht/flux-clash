@@ -5,6 +5,7 @@ const COLORS = ["#76f7dc", "#ff5c91", "#ffb84d", "#9d83ff"];
 const NAMES = ["Player 1", "Player 2", "Player 3", "Player 4"];
 const SETTINGS_KEY = "fluxClash.settings.v1";
 const ROOM_KEY = "fluxClash.room.v1";
+const ROOM_API_ORIGIN = location.port === "8787" ? location.origin : "https://flux-clash-game.whimsicalcricket64.chatgpt.site";
 const state = { mode: "ai", playerCount: 2, roomPlayerCount: 2, board: createBoard(), current: 0, turn: 1, moved: [], busy: false, playing: false, sound: true, audio: null, network: null, polling: false };
 const elements = {};
 
@@ -155,13 +156,13 @@ async function leaveNetworkMatch() {
 function notifyNetworkLeave(network = state.network) {
   if (!network || network.leaveSent) return;
   network.leaveSent = true;
-  const path = `/api/rooms/${network.code}/leave`;
+  const path = `${ROOM_API_ORIGIN}/api/rooms/${network.code}/leave`;
   const body = JSON.stringify({ token: network.token });
   try {
-    const queued = navigator.sendBeacon(path, new Blob([body], { type: "application/json" }));
-    if (!queued) void fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true }).catch(() => {});
+    const queued = navigator.sendBeacon(path, body);
+    if (!queued) void fetch(path, { method: "POST", headers: { "content-type": "text/plain" }, body, keepalive: true }).catch(() => {});
   } catch {
-    void fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true }).catch(() => {});
+    void fetch(path, { method: "POST", headers: { "content-type": "text/plain" }, body, keepalive: true }).catch(() => {});
   }
 }
 
@@ -269,7 +270,7 @@ function resume() { elements.pauseDialog.close(); gameplayStart(); ensureAudio()
 async function roomRequest(path, options = {}) {
   let response;
   try {
-    response = await fetch(path, { ...options, headers: { "content-type": "application/json", ...(options.headers || {}) } });
+    response = await fetch(`${ROOM_API_ORIGIN}${path}`, { ...options, headers: { "content-type": "application/json", ...(options.headers || {}) } });
   } catch (caught) {
     throw new Error("Room server is unreachable. Run `npm run dev` locally or use the hosted multiplayer game.", { cause: caught });
   }

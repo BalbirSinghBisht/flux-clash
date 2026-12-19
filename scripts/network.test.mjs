@@ -20,7 +20,7 @@ class D1Memory {
 
 const call = async (env, path, method = "GET", body) => {
   const response = await worker.fetch(new Request(`https://game.test${path}`, { method, headers: body ? { "content-type": "application/json" } : {}, body: body && JSON.stringify(body) }), env);
-  return { status: response.status, data: await response.json() };
+  return { response, status: response.status, data: await response.json() };
 };
 
 const makeEnv = async () => {
@@ -41,6 +41,20 @@ test("rooms start only when their selected 2–4 player capacity is full", async
       assert.equal(result.data.status, joined === players ? "active" : "waiting");
     }
   }
+});
+
+test("the room API accepts CrazyGames cross-origin requests", async () => {
+  const env = await makeEnv();
+  const preflight = await worker.fetch(new Request("https://game.test/api/rooms", {
+    method: "OPTIONS",
+    headers: { origin: "https://example.game-files.crazygames.com", "access-control-request-method": "POST", "access-control-request-headers": "content-type" }
+  }), env);
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get("access-control-allow-origin"), "*");
+  assert.match(preflight.headers.get("access-control-allow-methods"), /POST/);
+
+  const created = await call(env, "/api/rooms", "POST", { players: 2 });
+  assert.equal(created.response.headers.get("access-control-allow-origin"), "*");
 });
 
 test("four clients create, fill, exchange authorized moves, and rematch", async () => {
