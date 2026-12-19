@@ -16,6 +16,7 @@ export function neighbors(index) {
 
 export const capacity = (index) => neighbors(index).length;
 export const isLegalMove = (board, index, player) => Number.isInteger(index) && index >= 0 && index < board.length && (board[index].owner === -1 || board[index].owner === player);
+export const fittedCellSize = (width, height, maximum = 62) => Math.max(1, Math.floor(Math.min(maximum, (width - 2) / COLS, (height - 2) / ROWS)));
 
 export function playedCell(previous, next, bursts = []) {
   if (Number.isInteger(bursts[0]?.from)) return bursts[0].from;

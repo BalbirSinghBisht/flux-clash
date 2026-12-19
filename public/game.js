@@ -1,4 +1,4 @@
-import { COLS, capacity, chooseAiMove, createBoard, orbCounts, playedCell, resolveMove } from "./core.js";
+import { COLS, capacity, chooseAiMove, createBoard, fittedCellSize, orbCounts, playedCell, resolveMove } from "./core.js";
 import { gameplayStart, gameplayStop, initSdk } from "./sdk.js";
 
 const COLORS = ["#76f7dc", "#ff5c91", "#ffb84d", "#9d83ff"];
@@ -68,6 +68,17 @@ function buildBoard() {
   renderBoard();
 }
 
+function fitBoard() {
+  if (elements.gameScreen.hidden || !elements.board.children.length) return;
+  const wrap = elements.board.parentElement.getBoundingClientRect();
+  const boardTop = elements.board.getBoundingClientRect().top;
+  const statusStyle = getComputedStyle(elements.status);
+  const statusSpace = elements.status.offsetHeight + parseFloat(statusStyle.marginTop) + parseFloat(statusStyle.marginBottom);
+  const viewportBottom = (window.visualViewport?.offsetTop || 0) + (window.visualViewport?.height || window.innerHeight);
+  const availableHeight = Math.min(wrap.bottom, viewportBottom) - boardTop - statusSpace - 6;
+  elements.board.style.setProperty("--cell", `${fittedCellSize(wrap.width, availableHeight)}px`);
+}
+
 const orbLayout = (count) => Array.from({ length: count }, (_, index) => `<i style="--orb:${index}"></i>`).join("");
 
 function renderBoard() {
@@ -108,7 +119,7 @@ function renderTurn() {
   elements.turnCounter.textContent = `TURN ${state.turn}`;
   elements.turnDot.style.background = COLORS[state.current];
   elements.status.textContent = isHuman ? "Place an orb to build critical mass" : state.mode === "ai" ? "Nova is thinking…" : `Room ${state.network?.code} · Rival's move`;
-  renderPlayers(); renderBoard();
+  renderPlayers(); renderBoard(); requestAnimationFrame(fitBoard);
 }
 
 function showScreen(screen) {
@@ -336,6 +347,7 @@ function showOpponentMove(index, player) {
   cell.classList.remove("opponent-move"); void cell.offsetWidth; cell.classList.add("opponent-move");
   setTimeout(() => cell.classList.remove("opponent-move"), 1300);
   elements.status.textContent = `${playerName(player)} played row ${Math.floor(index / COLS) + 1}, column ${index % COLS + 1}`;
+  requestAnimationFrame(fitBoard);
 }
 
 async function applyNetworkState(data, network = state.network) {
@@ -442,6 +454,9 @@ function init() {
   elements.rematchButton.addEventListener("click", rematch); elements.resultMenuButton.addEventListener("click", exitMatch);
   document.addEventListener("visibilitychange", () => { if (!state.playing) return; if (document.hidden) gameplayStop(); else { gameplayStart(); if (state.mode === "network") pollRoom(); } });
   document.addEventListener("touchend", () => { if (state.audio?.state === "suspended") state.audio.resume(); }, { passive: true });
+  new ResizeObserver(fitBoard).observe(elements.gameScreen);
+  new ResizeObserver(fitBoard).observe(elements.status);
+  window.addEventListener("resize", fitBoard); window.visualViewport?.addEventListener("resize", fitBoard);
   window.addEventListener("pagehide", () => notifyNetworkLeave());
   restoreNetworkRoom();
 }

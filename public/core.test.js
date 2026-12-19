@@ -1,10 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { capacity, chooseAiMove, createBoard, isLegalMove, neighbors, orbCounts, playedCell, resolveMove } from "./core.js";
+import { capacity, chooseAiMove, createBoard, fittedCellSize, isLegalMove, neighbors, orbCounts, playedCell, resolveMove } from "./core.js";
 
 test("corners, edges, and center cells have the correct critical mass", () => {
   assert.equal(capacity(0), 2); assert.equal(capacity(1), 3); assert.equal(capacity(7), 4);
   assert.deepEqual(neighbors(0).sort((a, b) => a - b), [1, 6]);
+});
+
+test("cell sizing keeps the complete grid inside its measured space", () => {
+  assert.equal(fittedCellSize(376, 566), 62);
+  assert.equal(fittedCellSize(222, 300), 33);
+  assert.equal(fittedCellSize(1000, 1000), 62);
 });
 
 test("moves are allowed only on empty or owned cells", () => {
