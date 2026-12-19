@@ -17,6 +17,11 @@ export function neighbors(index) {
 export const capacity = (index) => neighbors(index).length;
 export const isLegalMove = (board, index, player) => Number.isInteger(index) && index >= 0 && index < board.length && (board[index].owner === -1 || board[index].owner === player);
 
+export function playedCell(previous, next, bursts = []) {
+  if (Number.isInteger(bursts[0]?.from)) return bursts[0].from;
+  return next.findIndex((cell, index) => cell.owner !== previous[index]?.owner || cell.count !== previous[index]?.count);
+}
+
 export function resolveMove(source, index, player) {
   if (!isLegalMove(source, index, player)) return null;
   const board = source.map((cell) => ({ ...cell }));

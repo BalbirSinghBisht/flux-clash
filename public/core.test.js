@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { capacity, chooseAiMove, createBoard, isLegalMove, neighbors, orbCounts, resolveMove } from "./core.js";
+import { capacity, chooseAiMove, createBoard, isLegalMove, neighbors, orbCounts, playedCell, resolveMove } from "./core.js";
 
 test("corners, edges, and center cells have the correct critical mass", () => {
   assert.equal(capacity(0), 2); assert.equal(capacity(1), 3); assert.equal(capacity(7), 4);
@@ -19,6 +19,15 @@ test("a corner bursts and preserves total orb count", () => {
   assert.deepEqual(result.board[1], { owner: 0, count: 1 });
   assert.deepEqual(result.board[6], { owner: 0, count: 1 });
   assert.deepEqual(result.bursts, [{ from: 0, to: [6, 1] }]);
+});
+
+test("the played cell is found for normal and bursting remote moves", () => {
+  const board = createBoard();
+  const normal = resolveMove(board, 8, 0);
+  assert.equal(playedCell(board, normal.board, normal.bursts), 8);
+  board[0] = { owner: 0, count: 1 };
+  const burst = resolveMove(board, 0, 0);
+  assert.equal(playedCell(board, burst.board, burst.bursts), 0);
 });
 
 test("bursts capture enemy cells and trigger a second reaction", () => {

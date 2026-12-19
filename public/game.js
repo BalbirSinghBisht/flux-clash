@@ -1,4 +1,4 @@
-import { COLS, capacity, chooseAiMove, createBoard, orbCounts, resolveMove } from "./core.js";
+import { COLS, capacity, chooseAiMove, createBoard, orbCounts, playedCell, resolveMove } from "./core.js";
 import { gameplayStart, gameplayStop, initSdk } from "./sdk.js";
 
 const COLORS = ["#76f7dc", "#ff5c91", "#ffb84d", "#9d83ff"];
@@ -330,14 +330,24 @@ function startNetworkMatch(data) {
   showScreen("game"); buildBoard(); renderTurn(); gameplayStart(); sound(420, .12, "triangle");
 }
 
+function showOpponentMove(index, player) {
+  const cell = elements.board.children[index];
+  if (!cell) return;
+  cell.classList.remove("opponent-move"); void cell.offsetWidth; cell.classList.add("opponent-move");
+  setTimeout(() => cell.classList.remove("opponent-move"), 1300);
+  elements.status.textContent = `${playerName(player)} played row ${Math.floor(index / COLS) + 1}, column ${index % COLS + 1}`;
+}
+
 async function applyNetworkState(data, network = state.network) {
   if (!network || state.network !== network || data.version <= network.version) return;
+  const opponentMove = data.lastPlayer >= 0 && data.lastPlayer !== network.player ? playedCell(state.board, data.board, data.lastBursts) : -1;
   state.busy = true; renderBoard();
   if (state.playing && data.lastBursts?.length) await animateBursts(data.lastBursts, data.lastPlayer);
   if (state.network !== network) return;
   state.board = data.board; state.current = data.current; state.turn = data.turn; state.moved = data.moved; network.version = data.version; state.busy = false;
   if (data.status === "active") {
     if (!state.playing) startNetworkMatch(data); else renderTurn();
+    if (opponentMove >= 0) showOpponentMove(opponentMove, data.lastPlayer);
   } else if (data.status === "finished") {
     renderBoard(); renderPlayers(); finishMatch(data.winner);
   }
