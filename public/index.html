@@ -59,6 +59,14 @@
             </div>
           </div>
           <div id="network-picker" class="network-picker" hidden>
+            <div class="room-size-picker">
+              <span>ROOM SIZE</span>
+              <div role="group" aria-label="Network room size">
+                <button class="selected" type="button" data-room-players="2" aria-pressed="true">2</button>
+                <button type="button" data-room-players="3" aria-pressed="false">3</button>
+                <button type="button" data-room-players="4" aria-pressed="false">4</button>
+              </div>
+            </div>
             <button class="play-button" id="create-room-button" type="button"><span>CREATE ROOM</span><i aria-hidden="true">＋</i></button>
             <span>OR</span>
             <form id="join-room-form">
@@ -125,10 +133,10 @@
       <div class="modal-card compact room-card">
         <button class="modal-close" id="cancel-room-button" type="button" aria-label="Cancel room">×</button>
         <span class="eyebrow">PRIVATE MATCH</span><h2 id="room-title">Room created</h2>
-        <p id="room-copy">Share this code with the other player.</p>
+        <p id="room-copy">Share this code with the other players.</p>
         <button class="room-code" id="room-code" type="button" aria-label="Copy room code">------</button>
         <small id="room-hint">Tap the code to copy</small>
-        <div class="waiting-line"><i></i><span id="room-status">Waiting for player 2…</span></div>
+        <div class="waiting-line"><i></i><span id="room-status">Waiting for players…</span></div>
       </div>
     </dialog>
 

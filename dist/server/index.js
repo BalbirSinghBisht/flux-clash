@@ -19,11 +19,9 @@ function roomCode() {
   return [...bytes].map((byte) => CODE_ALPHABET[byte % CODE_ALPHABET.length]).join("");
 }
 
-function playerFor(row, value) {
-  if (value === row.host_token) return 0;
-  if (value && value === row.guest_token) return 1;
-  return -1;
-}
+const playerTokens = (row) => [row.host_token, row.guest_token, row.player2_token, row.player3_token];
+const joinedPlayers = (row) => playerTokens(row).slice(0, row.max_players).filter(Boolean).length;
+const playerFor = (row, value) => value ? playerTokens(row).slice(0, row.max_players).indexOf(value) : -1;
 
 export function roomPayload(row) {
   return {
@@ -36,7 +34,9 @@ export function roomPayload(row) {
     winner: row.winner,
     version: row.version,
     lastBursts: JSON.parse(row.last_bursts),
-    lastPlayer: row.last_player
+    lastPlayer: row.last_player,
+    playerCount: row.max_players,
+    joinedPlayers: joinedPlayers(row)
   };
 }
 
@@ -46,15 +46,18 @@ async function readBody(request) {
 
 const findRoom = (db, code) => db.prepare("SELECT * FROM rooms WHERE code = ?").bind(code).first();
 
-async function createRoom(db) {
+async function createRoom(db, request) {
+  const body = await readBody(request);
+  const playerCount = Number(body.players);
+  if (![2, 3, 4].includes(playerCount)) return error("Choose a room size from 2 to 4 players.");
   const now = Date.now();
   await db.prepare("DELETE FROM rooms WHERE updated_at < ?").bind(now - ROOM_TTL).run();
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const code = roomCode();
     const hostToken = token();
     try {
-      await db.prepare("INSERT INTO rooms (code, host_token, board, moved, updated_at) VALUES (?, ?, ?, ?, ?)")
-        .bind(code, hostToken, JSON.stringify(createBoard()), "[false,false]", now).run();
+      await db.prepare("INSERT INTO rooms (code, host_token, board, moved, max_players, updated_at) VALUES (?, ?, ?, ?, ?, ?)")
+        .bind(code, hostToken, JSON.stringify(createBoard()), JSON.stringify(Array(playerCount).fill(false)), playerCount, now).run();
       const row = await findRoom(db, code);
       return json({ ...roomPayload(row), token: hostToken, player: 0 }, 201);
     } catch (caught) {
@@ -65,15 +68,21 @@ async function createRoom(db) {
 }
 
 async function joinRoom(db, code) {
-  const row = await findRoom(db, code);
-  if (!row) return error("Room not found.", 404);
-  if (row.guest_token || row.status !== "waiting") return error("This room is already full.", 409);
-  const guestToken = token();
-  const result = await db.prepare("UPDATE rooms SET guest_token = ?, status = 'active', updated_at = ? WHERE code = ? AND guest_token IS NULL AND status = 'waiting'")
-    .bind(guestToken, Date.now(), code).run();
-  if (!result.meta?.changes) return error("Another player joined first.", 409);
-  const updated = await findRoom(db, code);
-  return json({ ...roomPayload(updated), token: guestToken, player: 1 });
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const row = await findRoom(db, code);
+    if (!row) return error("Room not found.", 404);
+    if (row.status !== "waiting" || joinedPlayers(row) >= row.max_players) return error("This room is already full.", 409);
+    const tokens = playerTokens(row);
+    const player = tokens.slice(0, row.max_players).findIndex((value) => !value);
+    const columns = ["host_token", "guest_token", "player2_token", "player3_token"];
+    const column = columns[player];
+    const guestToken = token();
+    const willStart = joinedPlayers(row) + 1 === row.max_players;
+    const result = await db.prepare(`UPDATE rooms SET ${column} = ?, status = ?, updated_at = ? WHERE code = ? AND ${column} IS NULL AND status = 'waiting'`)
+      .bind(guestToken, willStart ? "active" : "waiting", Date.now(), code).run();
+    if (result.meta?.changes) return json({ ...roomPayload(await findRoom(db, code)), token: guestToken, player });
+  }
+  return error("Another player joined first. Try again.", 409);
 }
 
 async function getRoom(db, code, request) {
@@ -99,11 +108,14 @@ async function move(db, code, request) {
   const result = resolveMove(board, body.index, player);
   if (!result) return error("That cell belongs to your rival.", 409);
   const moved = JSON.parse(row.moved); moved[player] = true;
-  const counts = orbCounts(result.board, 2);
+  const counts = orbCounts(result.board, row.max_players);
   const alive = moved.every(Boolean) ? counts.flatMap((count, index) => count > 0 ? [index] : []) : [];
   const winner = alive.length === 1 ? alive[0] : null;
   const status = winner === null ? "active" : "finished";
-  const current = winner === null ? (player + 1) % 2 : player;
+  let current = player;
+  if (winner === null) {
+    do { current = (current + 1) % row.max_players; } while (moved[current] && counts[current] === 0);
+  }
   const updated = await db.prepare("UPDATE rooms SET board = ?, current = ?, turn = ?, moved = ?, status = ?, winner = ?, version = version + 1, last_bursts = ?, last_player = ?, updated_at = ? WHERE code = ? AND version = ?")
     .bind(JSON.stringify(result.board), current, row.turn + 1, JSON.stringify(moved), status, winner, JSON.stringify(result.bursts), player, Date.now(), code, row.version).run();
   if (!updated.meta?.changes) return error("The board changed. Syncing latest move…", 409);
@@ -117,15 +129,15 @@ async function rematch(db, code, request) {
   if (playerFor(row, body.token) < 0) return error("Room access expired.", 403);
   if (row.status !== "finished") return error("Finish the current match first.", 409);
   if (body.version !== row.version) return error("The room already changed. Syncing…", 409);
-  const updated = await db.prepare("UPDATE rooms SET board = ?, current = 0, turn = 1, moved = '[false,false]', status = 'active', winner = NULL, version = version + 1, last_bursts = '[]', last_player = -1, updated_at = ? WHERE code = ? AND version = ?")
-    .bind(JSON.stringify(createBoard()), Date.now(), code, row.version).run();
+  const updated = await db.prepare("UPDATE rooms SET board = ?, current = 0, turn = 1, moved = ?, status = 'active', winner = NULL, version = version + 1, last_bursts = '[]', last_player = -1, updated_at = ? WHERE code = ? AND version = ?")
+    .bind(JSON.stringify(createBoard()), JSON.stringify(Array(row.max_players).fill(false)), Date.now(), code, row.version).run();
   if (!updated.meta?.changes) return error("The room already changed. Syncing…", 409);
   return json(roomPayload(await findRoom(db, code)));
 }
 
 async function api(request, env, pathname) {
   if (!env.DB) return error("Room service is unavailable.", 503);
-  if (pathname === "/api/rooms" && request.method === "POST") return createRoom(env.DB);
+  if (pathname === "/api/rooms" && request.method === "POST") return createRoom(env.DB, request);
   const match = pathname.match(/^\/api\/rooms\/([A-Z2-9]{6})(?:\/(join|move|rematch))?$/);
   if (!match) return error("Not found.", 404);
   const code = normalizeCode(match[1]);

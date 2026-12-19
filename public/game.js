@@ -5,13 +5,13 @@ const COLORS = ["#76f7dc", "#ff5c91", "#ffb84d", "#9d83ff"];
 const NAMES = ["Player 1", "Player 2", "Player 3", "Player 4"];
 const SETTINGS_KEY = "fluxClash.settings.v1";
 const ROOM_KEY = "fluxClash.room.v1";
-const state = { mode: "ai", playerCount: 2, board: createBoard(), current: 0, turn: 1, moved: [], busy: false, playing: false, sound: true, audio: null, network: null, polling: false };
+const state = { mode: "ai", playerCount: 2, roomPlayerCount: 2, board: createBoard(), current: 0, turn: 1, moved: [], busy: false, playing: false, sound: true, audio: null, network: null, polling: false };
 const elements = {};
 
 initSdk();
 
 function saveSettings() {
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ sound: state.sound, mode: state.mode, playerCount: state.playerCount })); } catch { /* Settings are optional. */ }
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ sound: state.sound, mode: state.mode, playerCount: state.playerCount, roomPlayerCount: state.roomPlayerCount })); } catch { /* Settings are optional. */ }
 }
 
 function loadSettings() {
@@ -21,6 +21,7 @@ function loadSettings() {
     state.sound = saved.sound !== false;
     state.mode = ["ai", "local", "network"].includes(saved.mode) ? saved.mode : "ai";
     state.playerCount = [2, 3, 4].includes(saved.playerCount) ? saved.playerCount : 2;
+    state.roomPlayerCount = [2, 3, 4].includes(saved.roomPlayerCount) ? saved.roomPlayerCount : 2;
   } catch { /* Use defaults when storage is blocked or corrupt. */ }
 }
 
@@ -33,7 +34,7 @@ function saveRoom() {
 
 function playerName(player) {
   if (state.mode === "ai") return player === 0 ? "You" : "Nova AI";
-  if (state.mode === "network") return player === state.network?.player ? "You" : "Rival";
+  if (state.mode === "network") return player === state.network?.player ? "You" : `Player ${player + 1}`;
   return NAMES[player];
 }
 
@@ -208,6 +209,12 @@ function setPlayers(count) {
   saveSettings();
 }
 
+function setRoomPlayers(count) {
+  state.roomPlayerCount = count;
+  document.querySelectorAll("[data-room-players]").forEach((button) => { const selected = Number(button.dataset.roomPlayers) === count; button.classList.toggle("selected", selected); button.setAttribute("aria-pressed", selected); });
+  saveSettings();
+}
+
 function toggleSound() {
   state.sound = !state.sound; elements.soundButton.classList.toggle("muted", !state.sound); elements.soundButton.setAttribute("aria-label", state.sound ? "Mute sound" : "Unmute sound"); saveSettings(); if (state.sound) sound(480);
 }
@@ -233,8 +240,8 @@ function beginRoom(data) {
 async function createRoom() {
   setNetworkError(""); elements.createRoomButton.disabled = true;
   try {
-    const data = await roomRequest("/api/rooms", { method: "POST", body: "{}" });
-    beginRoom(data); showWaitingRoom(data.code, "Room created", "Share this code with the other player.");
+    const data = await roomRequest("/api/rooms", { method: "POST", body: JSON.stringify({ players: state.roomPlayerCount }) });
+    beginRoom(data); showWaitingRoom(data, "Room created", `Share this code with ${data.playerCount - 1} other player${data.playerCount === 2 ? "" : "s"}.`);
   } catch (error) { setNetworkError(error.message); }
   finally { elements.createRoomButton.disabled = false; }
 }
@@ -246,19 +253,22 @@ async function joinRoom(event) {
   const button = elements.joinRoomForm.querySelector("button"); button.disabled = true;
   try {
     const data = await roomRequest(`/api/rooms/${code}/join`, { method: "POST", body: "{}" });
-    beginRoom(data); startNetworkMatch(data);
+    beginRoom(data);
+    if (data.status === "waiting") showWaitingRoom(data, "Room joined", "The match starts when every player joins.");
+    else startNetworkMatch(data);
   } catch (error) { setNetworkError(error.message); }
   finally { button.disabled = false; }
 }
 
-function showWaitingRoom(code, title, copy) {
-  elements.roomTitle.textContent = title; elements.roomCopy.textContent = copy; elements.roomCode.textContent = code;
-  elements.roomStatus.textContent = "Waiting for player 2…";
+function showWaitingRoom(data, title, copy) {
+  const remaining = data.playerCount - data.joinedPlayers;
+  elements.roomTitle.textContent = title; elements.roomCopy.textContent = copy; elements.roomCode.textContent = data.code;
+  elements.roomStatus.textContent = `Waiting for ${remaining} more player${remaining === 1 ? "" : "s"}…`;
   if (!elements.roomDialog.open) elements.roomDialog.showModal();
 }
 
 function startNetworkMatch(data) {
-  state.playerCount = 2; state.board = data.board; state.current = data.current; state.turn = data.turn; state.moved = data.moved;
+  state.playerCount = data.playerCount; state.board = data.board; state.current = data.current; state.turn = data.turn; state.moved = data.moved;
   state.network.version = data.version; state.busy = false; state.playing = true;
   if (elements.roomDialog.open) elements.roomDialog.close();
   if (elements.resultDialog.open) elements.resultDialog.close();
@@ -282,7 +292,10 @@ async function pollRoom() {
   state.polling = true;
   try {
     const data = await roomRequest(`/api/rooms/${state.network.code}?token=${encodeURIComponent(state.network.token)}`);
-    if (data.status === "waiting") elements.roomStatus.textContent = "Waiting for player 2…";
+    if (data.status === "waiting") {
+      const remaining = data.playerCount - data.joinedPlayers;
+      elements.roomStatus.textContent = `Waiting for ${remaining} more player${remaining === 1 ? "" : "s"}…`;
+    }
     else if (!state.playing && data.status === "active") startNetworkMatch(data);
     else await applyNetworkState(data);
   } catch (error) {
@@ -319,7 +332,7 @@ async function restoreNetworkRoom() {
     setMode("network");
     const data = await roomRequest(`/api/rooms/${saved.code}?token=${encodeURIComponent(saved.token)}`);
     beginRoom({ ...data, ...saved });
-    if (data.status === "waiting") showWaitingRoom(saved.code, "Room restored", "Share this code with the other player.");
+    if (data.status === "waiting") showWaitingRoom(data, "Room restored", "Share this code with the other players.");
     else startNetworkMatch(data);
   } catch { clearNetwork(); }
 }
@@ -330,9 +343,10 @@ function cacheElements() {
 }
 
 function init() {
-  cacheElements(); loadSettings(); setMode(state.mode); setPlayers(state.playerCount); elements.soundButton.classList.toggle("muted", !state.sound);
+  cacheElements(); loadSettings(); setMode(state.mode); setPlayers(state.playerCount); setRoomPlayers(state.roomPlayerCount); elements.soundButton.classList.toggle("muted", !state.sound);
   document.querySelectorAll("[data-mode]").forEach((button) => button.addEventListener("click", () => setMode(button.dataset.mode)));
   document.querySelectorAll("[data-players]").forEach((button) => button.addEventListener("click", () => setPlayers(Number(button.dataset.players))));
+  document.querySelectorAll("[data-room-players]").forEach((button) => button.addEventListener("click", () => setRoomPlayers(Number(button.dataset.roomPlayers))));
   document.querySelectorAll("[data-close]").forEach((button) => button.addEventListener("click", () => document.getElementById(button.dataset.close).close()));
   elements.playButton.addEventListener("click", startMatch); elements.howButton.addEventListener("click", () => elements.howDialog.showModal());
   elements.createRoomButton.addEventListener("click", createRoom); elements.joinRoomForm.addEventListener("submit", joinRoom);

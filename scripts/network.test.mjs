@@ -23,29 +23,56 @@ const call = async (env, path, method = "GET", body) => {
   return { status: response.status, data: await response.json() };
 };
 
-test("two clients create, join, exchange authorized moves, and rematch", async () => {
+const makeEnv = async () => {
   const DB = new D1Memory();
   DB.db.exec(await readFile(resolve(import.meta.dirname, "../drizzle/0000_rooms.sql"), "utf8"));
-  const env = { DB };
+  DB.db.exec((await readFile(resolve(import.meta.dirname, "../drizzle/0001_room_capacity.sql"), "utf8")).replaceAll("--> statement-breakpoint", ""));
+  return { DB };
+};
 
-  const created = await call(env, "/api/rooms", "POST", {});
-  assert.equal(created.status, 201); assert.match(created.data.code, /^[A-HJ-NP-Z2-9]{6}$/); assert.equal(created.data.player, 0);
-  const joined = await call(env, `/api/rooms/${created.data.code}/join`, "POST", {});
-  assert.equal(joined.status, 200); assert.equal(joined.data.player, 1); assert.equal(joined.data.status, "active");
+test("rooms start only when their selected 2–4 player capacity is full", async () => {
+  for (const players of [2, 3, 4]) {
+    const env = await makeEnv();
+    const created = await call(env, "/api/rooms", "POST", { players });
+    assert.equal(created.data.playerCount, players); assert.equal(created.data.status, "waiting");
+    for (let joined = 2; joined <= players; joined += 1) {
+      const result = await call(env, `/api/rooms/${created.data.code}/join`, "POST", {});
+      assert.equal(result.data.joinedPlayers, joined);
+      assert.equal(result.data.status, joined === players ? "active" : "waiting");
+    }
+  }
+});
 
-  const earlyGuest = await call(env, `/api/rooms/${created.data.code}/move`, "POST", { token: joined.data.token, index: 1, version: 0 });
+test("four clients create, fill, exchange authorized moves, and rematch", async () => {
+  const env = await makeEnv();
+  const { DB } = env;
+
+  const created = await call(env, "/api/rooms", "POST", { players: 4 });
+  assert.equal(created.status, 201); assert.match(created.data.code, /^[A-HJ-NP-Z2-9]{6}$/); assert.equal(created.data.player, 0); assert.equal(created.data.playerCount, 4);
+  const player1 = await call(env, `/api/rooms/${created.data.code}/join`, "POST", {});
+  assert.equal(player1.status, 200); assert.equal(player1.data.player, 1); assert.equal(player1.data.status, "waiting"); assert.equal(player1.data.joinedPlayers, 2);
+  const player2 = await call(env, `/api/rooms/${created.data.code}/join`, "POST", {});
+  assert.equal(player2.status, 200); assert.equal(player2.data.player, 2); assert.equal(player2.data.status, "waiting"); assert.equal(player2.data.joinedPlayers, 3);
+  const player3 = await call(env, `/api/rooms/${created.data.code}/join`, "POST", {});
+  assert.equal(player3.status, 200); assert.equal(player3.data.player, 3); assert.equal(player3.data.status, "active"); assert.equal(player3.data.joinedPlayers, 4);
+
+  const earlyGuest = await call(env, `/api/rooms/${created.data.code}/move`, "POST", { token: player3.data.token, index: 3, version: 0 });
   assert.equal(earlyGuest.status, 409);
   const hostMove = await call(env, `/api/rooms/${created.data.code}/move`, "POST", { token: created.data.token, index: 0, version: 0 });
   assert.equal(hostMove.status, 200); assert.equal(hostMove.data.current, 1); assert.deepEqual(hostMove.data.board[0], { owner: 0, count: 1 });
-  const guestMove = await call(env, `/api/rooms/${created.data.code}/move`, "POST", { token: joined.data.token, index: 1, version: 1 });
-  assert.equal(guestMove.status, 200); assert.equal(guestMove.data.current, 0); assert.equal(guestMove.data.version, 2);
+  const move1 = await call(env, `/api/rooms/${created.data.code}/move`, "POST", { token: player1.data.token, index: 1, version: 1 });
+  assert.equal(move1.status, 200); assert.equal(move1.data.current, 2);
+  const move2 = await call(env, `/api/rooms/${created.data.code}/move`, "POST", { token: player2.data.token, index: 2, version: 2 });
+  assert.equal(move2.status, 200); assert.equal(move2.data.current, 3);
+  const move3 = await call(env, `/api/rooms/${created.data.code}/move`, "POST", { token: player3.data.token, index: 3, version: 3 });
+  assert.equal(move3.status, 200); assert.equal(move3.data.current, 0); assert.equal(move3.data.version, 4);
 
   const forbidden = await call(env, `/api/rooms/${created.data.code}?token=wrong`);
   assert.equal(forbidden.status, 403);
   const synced = await call(env, `/api/rooms/${created.data.code}?token=${created.data.token}`);
-  assert.equal(synced.status, 200); assert.equal(synced.data.version, 2); assert.equal("token" in synced.data, false);
+  assert.equal(synced.status, 200); assert.equal(synced.data.version, 4); assert.equal("token" in synced.data, false);
 
   DB.db.prepare("UPDATE rooms SET status = 'finished', winner = 0 WHERE code = ?").run(created.data.code);
-  const rematch = await call(env, `/api/rooms/${created.data.code}/rematch`, "POST", { token: joined.data.token, version: 2 });
-  assert.equal(rematch.status, 200); assert.equal(rematch.data.status, "active"); assert.equal(rematch.data.version, 3); assert.deepEqual(rematch.data.moved, [false, false]);
+  const rematch = await call(env, `/api/rooms/${created.data.code}/rematch`, "POST", { token: player2.data.token, version: 4 });
+  assert.equal(rematch.status, 200); assert.equal(rematch.data.status, "active"); assert.equal(rematch.data.version, 5); assert.deepEqual(rematch.data.moved, [false, false, false, false]);
 });
