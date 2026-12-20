@@ -1,8 +1,16 @@
 let ready = false;
+export const isCrazyGamesHost = (hostname) => /(^|\.)crazygames\.com$/i.test(hostname);
 
 export async function initSdk() {
   try {
-    if (!window.CrazyGames?.SDK) return false;
+    if (!isCrazyGamesHost(location.hostname)) return false;
+    await new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://sdk.crazygames.com/crazygames-sdk-v3.js";
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.append(script);
+    });
     await window.CrazyGames.SDK.init();
     ready = window.CrazyGames.SDK.environment !== "disabled";
   } catch (error) {

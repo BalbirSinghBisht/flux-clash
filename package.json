@@ -5,6 +5,6 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "dev": "npm run build && node scripts/dev.mjs",
-    "test": "node --test public/core.test.js scripts/network.test.mjs && node scripts/validate.mjs"
+    "test": "npm run build && node --test public/core.test.js public/sdk.test.js scripts/network.test.mjs && node scripts/validate.mjs"
   }
 }

@@ -12,10 +12,21 @@ assert.equal(page.status, 200);
 const pageText = await page.text();
 assert.match(pageText, /Join Code/);
 assert.match(pageText, /id="leave-button"/);
+assert.match(pageText, /href="privacy\.html"/);
 const pickerStyles = await worker.default.fetch(new Request("https://example.test/player-count.css"), {});
 assert.equal(pickerStyles.status, 200);
 assert.equal(pickerStyles.headers.get("cache-control"), "no-cache");
 assert.match(await pickerStyles.text(), /player-count-options/);
+for (const path of ["/about.html", "/privacy.html", "/terms.html", "/contact.html"]) {
+  const response = await worker.default.fetch(new Request(`https://example.test${path}`), {});
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type"), /^text\/html/);
+  assert.match(await response.text(), /<main id="content">/);
+}
+const ads = await worker.default.fetch(new Request("https://example.test/ads.txt"), {});
+assert.equal((await ads.text()).trim(), "google.com, pub-4049662098933376, DIRECT, f08c47fec0942fa0");
+const robots = await worker.default.fetch(new Request("https://example.test/robots.txt"), {});
+assert.match(await robots.text(), /User-agent: \*\s+Allow: \//);
 const missing = await worker.default.fetch(new Request("https://example.test/missing"), {});
 assert.equal(missing.status, 404);
 console.log("Worker artifact and room-code boundary checks passed");
