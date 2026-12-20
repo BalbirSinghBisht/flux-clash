@@ -26,7 +26,13 @@ for (const path of ["/about.html", "/privacy.html", "/terms.html", "/contact.htm
 const ads = await worker.default.fetch(new Request("https://example.test/ads.txt"), {});
 assert.equal((await ads.text()).trim(), "google.com, pub-4049662098933376, DIRECT, f08c47fec0942fa0");
 const robots = await worker.default.fetch(new Request("https://example.test/robots.txt"), {});
-assert.match(await robots.text(), /User-agent: \*\s+Allow: \//);
+const robotsText = await robots.text();
+assert.match(robotsText, /User-agent: \*\s+Allow: \//);
+assert.ok(robotsText.includes("Sitemap: https://flux-clash.vercel.app/sitemap.xml"));
+const sitemap = await worker.default.fetch(new Request("https://example.test/sitemap.xml"), {});
+assert.equal(sitemap.status, 200);
+assert.match(sitemap.headers.get("content-type"), /^application\/xml/);
+assert.ok((await sitemap.text()).includes("<loc>https://flux-clash.vercel.app/</loc>"));
 const missing = await worker.default.fetch(new Request("https://example.test/missing"), {});
 assert.equal(missing.status, 404);
 console.log("Worker artifact and room-code boundary checks passed");

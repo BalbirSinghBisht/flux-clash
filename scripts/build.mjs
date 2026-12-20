@@ -14,6 +14,7 @@ const publicFiles = {
   "/favicon.svg": ["favicon.svg", "image/svg+xml"],
   "/ads.txt": ["ads.txt", "text/plain; charset=utf-8"],
   "/robots.txt": ["robots.txt", "text/plain; charset=utf-8"],
+  "/sitemap.xml": ["sitemap.xml", "application/xml; charset=utf-8"],
   "/about.html": ["about.html", "text/html; charset=utf-8"],
   "/privacy.html": ["privacy.html", "text/html; charset=utf-8"],
   "/terms.html": ["terms.html", "text/html; charset=utf-8"],
