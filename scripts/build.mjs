@@ -11,6 +11,7 @@ const publicFiles = {
   "/core.js": ["core.js", "text/javascript; charset=utf-8"],
   "/sdk.js": ["sdk.js", "text/javascript; charset=utf-8"],
   "/info.css": ["info.css", "text/css; charset=utf-8"],
+  "/share.jpg": ["share.jpg", "image/jpeg"],
   "/favicon.svg": ["favicon.svg", "image/svg+xml"],
   "/ads.txt": ["ads.txt", "text/plain; charset=utf-8"],
   "/robots.txt": ["robots.txt", "text/plain; charset=utf-8"],
@@ -26,7 +27,7 @@ await mkdir(resolve(output, "server"), { recursive: true });
 await mkdir(resolve(output, ".openai"), { recursive: true });
 const assets = {};
 for (const [url, [filename, type]] of Object.entries(publicFiles)) {
-  assets[url] = { type, body: await readFile(resolve(root, "public", filename), "utf8") };
+  assets[url] = { type, body: await readFile(resolve(root, "public", filename), type === "image/jpeg" ? "base64" : "utf8") };
 }
 await writeFile(resolve(output, "server/assets.js"), `export default ${JSON.stringify(assets)};\n`);
 await cp(resolve(root, "worker/index.js"), resolve(output, "server/index.js"));

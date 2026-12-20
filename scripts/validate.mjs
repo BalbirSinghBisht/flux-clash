@@ -33,6 +33,9 @@ const sitemap = await worker.default.fetch(new Request("https://example.test/sit
 assert.equal(sitemap.status, 200);
 assert.match(sitemap.headers.get("content-type"), /^application\/xml/);
 assert.ok((await sitemap.text()).includes("<loc>https://flux-clash.vercel.app/</loc>"));
+const preview = await worker.default.fetch(new Request("https://example.test/share.jpg"), {});
+assert.equal(preview.headers.get("content-type"), "image/jpeg");
+assert.deepEqual(new Uint8Array(await preview.arrayBuffer()).slice(0, 2), Uint8Array.of(255, 216));
 const missing = await worker.default.fetch(new Request("https://example.test/missing"), {});
 assert.equal(missing.status, 404);
 console.log("Worker artifact and room-code boundary checks passed");

@@ -4,10 +4,45 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#070917" />
-    <meta name="description" content="Spark cascades, capture the grid, and become the last color standing." />
-    <meta name="google-site-verification" content="BFFcF52kqbMi88Cwk_ih4GD5d33PTTAX5DOAUtv96UY" />
+    <title>Flux Clash – Chain Reaction Strategy Game for 2–4 Players</title>
+  <meta name="description" content="Trigger orb cascades on a 6 × 9 board in Flux Clash. Face Nova AI, share one device or play with friends in a 2–4 player room online.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://flux-clash.vercel.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Flux Clash">
+  <meta property="og:title" content="Flux Clash – Chain Reaction Strategy Game for 2–4 Players">
+  <meta property="og:description" content="Trigger orb cascades on a 6 × 9 board in Flux Clash. Face Nova AI, share one device or play with friends in a 2–4 player room online.">
+  <meta property="og:url" content="https://flux-clash.vercel.app/">
+  <meta property="og:image" content="https://flux-clash.vercel.app/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Flux Clash menu with Solo Duel, Pass &amp; Play and Join Code">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Flux Clash – Chain Reaction Strategy Game for 2–4 Players">
+  <meta name="twitter:description" content="Trigger orb cascades on a 6 × 9 board in Flux Clash. Face Nova AI, share one device or play with friends in a 2–4 player room online.">
+  <meta name="twitter:image" content="https://flux-clash.vercel.app/share.jpg">
+  <meta name="twitter:image:alt" content="Flux Clash menu with Solo Duel, Pass &amp; Play and Join Code">
+  <link rel="modulepreload" href="game.js">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoGame",
+  "name": "Flux Clash",
+  "url": "https://flux-clash.vercel.app/",
+  "description": "Trigger orb cascades on a 6 × 9 board in Flux Clash. Face Nova AI, share one device or play with friends in a 2–4 player room online.",
+  "image": "https://flux-clash.vercel.app/share.jpg",
+  "genre": "Turn-based strategy",
+  "gamePlatform": "Web browser",
+  "inLanguage": "en",
+  "isAccessibleForFree": true,
+  "playMode": [
+    "https://schema.org/SinglePlayer",
+    "https://schema.org/MultiPlayer"
+  ]
+}
+  </script>
+  <meta name="google-site-verification" content="BFFcF52kqbMi88Cwk_ih4GD5d33PTTAX5DOAUtv96UY" />
     <meta name="google-adsense-account" content="ca-pub-4049662098933376" />
-    <title>Flux Clash</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="player-count.css" />
@@ -35,13 +70,13 @@
       <section id="menu-screen" class="screen menu-screen">
         <div class="hero-copy">
           <span class="eyebrow">TACTICAL CASCADE</span>
-          <h1>One spark.<br /><em>Every cell reacts.</em></h1>
+          <h1 aria-label="Flux Clash — One spark. Every cell reacts.">One spark.<br /><em>Every cell reacts.</em></h1>
           <p>Build critical mass, trigger dazzling chain reactions, and capture every rival orb.</p>
           <div class="mode-picker" role="group" aria-label="Choose game mode">
             <button class="mode-card selected" type="button" data-mode="ai" aria-pressed="true">
               <span class="mode-icon bot-icon" aria-hidden="true">✦</span>
               <span><strong>Solo Duel</strong><small>Outsmart the Nova AI</small></span>
-              <i>POPULAR</i>
+              <i>SOLO</i>
             </button>
             <button class="mode-card" type="button" data-mode="local" aria-pressed="false">
               <span class="mode-icon" aria-hidden="true">●●</span>
@@ -50,7 +85,7 @@
             <button class="mode-card" type="button" data-mode="network" aria-pressed="false">
               <span class="mode-icon network-icon" aria-hidden="true">⌁</span>
               <span><strong>Join Code</strong><small>Play on 2–4 devices</small></span>
-              <i>NEW</i>
+              <i>ONLINE</i>
             </button>
           </div>
           <div id="player-picker" class="player-picker" hidden>
@@ -107,7 +142,7 @@
         </aside>
         <div class="board-wrap">
           <div class="turn-banner"><span id="turn-dot"></span><strong id="turn-banner">YOUR MOVE</strong><small id="turn-counter">TURN 1</small></div>
-          <div id="board" class="board" role="grid" aria-label="6 by 9 Flux Clash board"></div>
+          <div id="board" class="board" role="group" aria-label="6 by 9 Flux Clash board"></div>
           <div id="status" class="status" role="status" aria-live="polite">Place your first orb</div>
         </div>
       </section>

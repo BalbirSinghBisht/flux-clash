@@ -173,7 +173,8 @@ function serveAsset(pathname) {
   const key = pathname === "/" ? "/index.html" : pathname;
   const asset = assets[key];
   if (!asset) return new Response("Not found", { status: 404 });
-  return new Response(asset.body, { headers: { "content-type": asset.type, "cache-control": "no-cache" } });
+  const body = asset.type === "image/jpeg" ? Uint8Array.from(atob(asset.body), c => c.charCodeAt(0)) : asset.body;
+  return new Response(body, { headers: { "content-type": asset.type, "cache-control": "no-cache" } });
 }
 
 export default {

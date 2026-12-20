@@ -61,7 +61,6 @@ function buildBoard() {
   state.board.forEach((_, index) => {
     const button = document.createElement("button");
     button.type = "button"; button.className = "cell"; button.dataset.index = index;
-    button.setAttribute("role", "gridcell");
     button.addEventListener("click", () => playMove(index));
     elements.board.append(button);
   });
