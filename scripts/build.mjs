@@ -10,7 +10,8 @@ const publicFiles = {
   "/game.js": ["game.js", "text/javascript; charset=utf-8"],
   "/core.js": ["core.js", "text/javascript; charset=utf-8"],
   "/sdk.js": ["sdk.js", "text/javascript; charset=utf-8"],
-  "/favicon.svg": ["favicon.svg", "image/svg+xml"]
+  "/favicon.svg": ["favicon.svg", "image/svg+xml"],
+  "/ads.txt": ["ads.txt", "text/plain; charset=utf-8"]
 };
 
 await rm(output, { recursive: true, force: true });
