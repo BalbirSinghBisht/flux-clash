@@ -1,4 +1,4 @@
-import { COLS, capacity, chooseAiMove, createBoard, fittedCellSize, orbCounts, playedCell, resolveMove } from "./core.js";
+import { COLS, capacity, chooseAiMove, createBoard, fittedCellSize, isLegalMove, orbCounts, playedCell, resolveMove } from "./core.js";
 import { gameplayStart, gameplayStop, initSdk } from "./sdk.js";
 
 const COLORS = ["#76f7dc", "#ff5c91", "#ffb84d", "#9d83ff"];
@@ -389,6 +389,7 @@ async function pollRoom() {
 async function submitNetworkMove(index) {
   const network = state.network;
   if (!network || state.current !== network.player) return;
+  if (!isLegalMove(state.board, index, state.current)) { showInvalidMove(index); return; }
   state.busy = true; renderBoard();
   try {
     const data = await roomRequest(`/api/rooms/${network.code}/move`, { method: "POST", body: JSON.stringify({ token: network.token, index, version: network.version }) });
@@ -396,7 +397,7 @@ async function submitNetworkMove(index) {
     await applyNetworkState(data, network);
   } catch (error) {
     if (state.network !== network) return;
-    state.busy = false; showInvalidMove(index, error.message); await pollRoom();
+    state.busy = false; renderBoard(); showInvalidMove(index, error.message); await pollRoom();
   }
 }
 

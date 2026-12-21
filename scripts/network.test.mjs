@@ -128,3 +128,34 @@ test("leaving a waiting room prevents more players from joining", async () => {
   assert.equal(lateJoin.data.error, "This room was closed because a player left.");
   assert.equal((await call(env, `/api/rooms/${host.data.code}?token=${guest.data.token}`)).data.status, "abandoned");
 });
+
+test("an opponent tap or rejected move leaves the board playable on the same turn", async () => {
+  const { runInNewContext } = await import("node:vm");
+  const core = await import("../public/core.js");
+  const source = await readFile(new URL("../public/game.js", import.meta.url), "utf8");
+  const moves = [];
+  const fetch = async (_, { body }) => {
+    if (!body) return Response.json({ status: "active", version: 1 });
+    moves.push(JSON.parse(body).index);
+    return Response.json({ error: "Move rejected" }, { status: 409 });
+  };
+  const { state, elements, playMove } = runInNewContext(
+    source.replace(/^import .*$/gm, "").replace(/^init\(\);/m, "({ state, elements, playMove })"),
+    { ...core, location: {}, initSdk() {}, setTimeout() {}, fetch }
+  );
+  Object.assign(state, { mode: "network", playing: true, sound: false, network: { player: 0, version: 1 } });
+  state.board[0] = { owner: 1, count: 1 };
+  state.board[1] = { owner: 0, count: 1 };
+  elements.status = {};
+  const children = state.board.map(() => ({
+    dataset: {}, style: { setProperty() {} }, classList: { toggle() {}, add() {} }, setAttribute() {}, disabled: false
+  }));
+  elements.board = { children };
+  await playMove(0);
+  assert.equal(children[1].disabled, false);
+  assert.deepEqual(moves, []);
+  await playMove(1);
+  assert.equal(children[2].disabled, false);
+  await playMove(2);
+  assert.deepEqual(moves, [1, 2]);
+});
