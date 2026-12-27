@@ -402,7 +402,15 @@ async function submitNetworkMove(index) {
 }
 
 async function rematch() {
-  if (state.mode !== "network") { elements.resultDialog.close(); startMatch(); return; }
+  if (state.mode !== "network") {
+    elements.resultDialog.close();
+    await window.betweenRounds?.(muted => {
+      if (muted) state.audio?.suspend();
+      else state.audio?.resume();
+    });
+    startMatch();
+    return;
+  }
   const network = state.network;
   if (!network) return;
   elements.rematchButton.disabled = true;
@@ -453,7 +461,7 @@ function init() {
   elements.quitButton.addEventListener("click", returnToMenu); elements.homeButton.addEventListener("click", () => { if (!state.playing || confirm("Quit the current match?")) exitMatch(); });
   elements.rematchButton.addEventListener("click", rematch); elements.resultMenuButton.addEventListener("click", exitMatch);
   document.addEventListener("visibilitychange", () => { if (!state.playing) return; if (document.hidden) gameplayStop(); else { gameplayStart(); if (state.mode === "network") pollRoom(); } });
-  document.addEventListener("touchend", () => { if (state.audio?.state === "suspended") state.audio.resume(); }, { passive: true });
+  document.addEventListener("touchend", () => { if (!document.querySelector("main").inert && state.audio?.state === "suspended") state.audio.resume(); }, { passive: true });
   new ResizeObserver(fitBoard).observe(elements.gameScreen);
   new ResizeObserver(fitBoard).observe(elements.status);
   window.addEventListener("resize", fitBoard); window.visualViewport?.addEventListener("resize", fitBoard);

@@ -9,6 +9,7 @@ const publicFiles = {
   "/player-count.css": ["player-count.css", "text/css; charset=utf-8"],
   "/game.js": ["game.js", "text/javascript; charset=utf-8"],
   "/core.js": ["core.js", "text/javascript; charset=utf-8"],
+  "/game-ads.js": ["game-ads.js", "text/javascript; charset=utf-8"],
   "/sdk.js": ["sdk.js", "text/javascript; charset=utf-8"],
   "/info.css": ["info.css", "text/css; charset=utf-8"],
   "/share.jpg": ["share.jpg", "image/jpeg"],
