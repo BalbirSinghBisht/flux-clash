@@ -2,21 +2,18 @@
 (() => {
   const { site, gameId, h5 } = document.currentScript.dataset;
   const script = document.createElement("script");
-  let request, pending, timer, onPause, resume, notice;
+  let request, pending, timer, onPause, resume, pauseStyle, notice;
 
   function setPaused(paused) {
     if (!document.body) return;
     for (const element of document.querySelectorAll("main, dialog")) element.inert = paused;
     if (paused) {
-      notice = document.createElement("div");
-      notice.setAttribute("role", "status");
-      notice.textContent = "Game paused";
-      notice.style.cssText = "position:fixed;inset:0;display:grid;place-items:center;background:#06091ac9;color:white;font:bold 22px system-ui;pointer-events:none;z-index:100";
-      const style = document.createElement("style");
-      style.textContent = "main[inert], main[inert] *, dialog[inert] * { animation-play-state: paused !important; }";
-      notice.append(style);
-      document.body.append(notice);
+      pauseStyle = document.createElement("style");
+      pauseStyle.textContent = "main[inert], main[inert] *, dialog[inert] * { animation-play-state: paused !important; }";
+      document.head.append(pauseStyle);
     } else {
+      pauseStyle?.remove();
+      pauseStyle = null;
       notice?.remove();
       notice = null;
     }
@@ -27,7 +24,7 @@
   window.onPlatformPause = callback => {
     onPause = callback;
     if (resume) {
-      if (notice) callback(true);
+      if (pauseStyle) callback(true);
       else setPaused(true);
     }
   };
@@ -70,9 +67,20 @@
   if (gameId) {
     window.SDK_OPTIONS = {
       gameId,
-      onEvent({ name }) {
+      onEvent({ name, message }) {
         if (name === "SDK_READY") request = () => window.sdk.showBanner();
-        if (name === "SDK_GAME_PAUSE") pause();
+        if (name === "SDK_GAME_PAUSE") {
+          pause();
+          // Only the verifier's manual pause needs a label. Leave the ad player unobstructed.
+          notice?.remove();
+          if (message === "Pause game requested from debugger" && document.body) {
+            notice = document.createElement("div");
+            notice.setAttribute("role", "status");
+            notice.textContent = "Game paused";
+            notice.style.cssText = "position:fixed;inset:0;display:grid;place-items:center;background:#06091ac9;color:white;font:bold 22px system-ui;pointer-events:none;z-index:100";
+            document.body.append(notice);
+          }
+        }
         if (name === "SDK_GAME_START" || name === "AD_CANCELED") finish();
       }
     };
