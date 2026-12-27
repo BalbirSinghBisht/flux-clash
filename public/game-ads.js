@@ -1,6 +1,8 @@
 // Shared source. Run node publishing/package.mjs to refresh the three standalone sites.
 (() => {
-  const { site, gameId, h5 } = document.currentScript.dataset;
+  const { site, gameId: portalId, siteGameId, h5 } = document.currentScript.dataset;
+  const standalone = location.hostname === site && window.top === window;
+  const gameId = portalId || (standalone && h5 === "off" && siteGameId);
   const script = document.createElement("script");
   let request, pending, timer, onPause, resume, pauseStyle, notice;
 
@@ -86,18 +88,16 @@
     };
     script.id = "gamemonetize-sdk";
     script.src = "https://api.gamemonetize.com/sdk.js";
-  } else if (location.hostname === site && window.top === window) {
+  } else if (standalone && h5 === "on") {
     const client = document.querySelector('meta[name="google-adsense-account"]').content;
     script.crossOrigin = "anonymous";
     script.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + client;
-    if (h5 === "on") {
-      window.adsbygoogle ||= [];
-      const placement = options => window.adsbygoogle.push(options);
-      placement({ onReady() {
-        request = () => placement({ type: "next", name: "between-rounds",
-          beforeAd: pause, afterAd: finish, adBreakDone: finish });
-      } });
-    }
+    window.adsbygoogle ||= [];
+    const placement = options => window.adsbygoogle.push(options);
+    placement({ onReady() {
+      request = () => placement({ type: "next", name: "between-rounds",
+        beforeAd: pause, afterAd: finish, adBreakDone: finish });
+    } });
   } else return;
   document.head.append(script);
 })();
