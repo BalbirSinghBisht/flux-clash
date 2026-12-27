@@ -6,31 +6,6 @@
   const script = document.createElement("script");
   let request, pending, timer, onPause, resume, pauseStyle, notice;
 
-  if (standalone && siteGameId && !portalId) {
-    document.addEventListener("DOMContentLoaded", () => {
-      if (document.getElementById("gamemonetize-video-api")) return;
-      const player = document.createElement("div");
-      player.id = "gamemonetize-video";
-      player.style.position = "relative";
-      // Full-screen games otherwise clip the player below the viewport.
-      document.body.style.overflowY = "auto";
-      const canvas = document.querySelector("#app canvas");
-      if (canvas) {
-        document.body.style.touchAction = "pan-y";
-        canvas.style.touchAction = "none";
-      }
-      document.body.append(player);
-      window.VIDEO_OPTIONS = {
-        gameid: siteGameId, width: "100%", height: "480px",
-        color: "#3f007e", getAds: "false", miniPlayer: "true"
-      };
-      const video = document.createElement("script");
-      video.id = "gamemonetize-video-api";
-      video.src = "https://api.gamemonetize.com/video.js";
-      document.head.append(video);
-    }, { once: true });
-  }
-
   function setPaused(paused) {
     if (!document.body) return;
     for (const element of document.querySelectorAll("main, dialog")) element.inert = paused;
