@@ -1,5 +1,5 @@
 import assets from "./assets.js";
-import { createBoard, orbCounts, resolveMove } from "./core.js";
+import { createBoard, matchWinner, orbCounts, resolveMove } from "./core.js";
 
 const ROOM_TTL = 2 * 60 * 60 * 1000;
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -115,8 +115,7 @@ async function move(db, code, request) {
   if (!result) return error("That cell belongs to your rival.", 409);
   const moved = JSON.parse(row.moved); moved[player] = true;
   const counts = orbCounts(result.board, row.max_players);
-  const alive = moved.every(Boolean) ? counts.flatMap((count, index) => count > 0 ? [index] : []) : [];
-  const winner = alive.length === 1 ? alive[0] : null;
+  const winner = matchWinner(result.board, moved, counts);
   const status = winner === null ? "active" : "finished";
   let current = player;
   if (winner === null) {

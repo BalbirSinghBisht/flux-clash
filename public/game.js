@@ -1,4 +1,4 @@
-import { COLS, capacity, chooseAiMove, createBoard, fittedCellSize, isLegalMove, orbCounts, playedCell, resolveMove } from "./core.js";
+import { COLS, capacity, chooseAiMove, createBoard, fittedCellSize, isLegalMove, matchWinner, orbCounts, playedCell, resolveMove } from "./core.js";
 import { gameplayStart, gameplayStop, initSdk } from "./sdk.js";
 
 const COLORS = ["#76f7dc", "#ff5c91", "#ffb84d", "#9d83ff"];
@@ -45,7 +45,7 @@ function ensureAudio() {
 }
 
 function sound(frequency, duration = .08, type = "sine", volume = .045) {
-  if (!state.sound) return;
+  if (!state.sound || window.gamePaused) return;
   ensureAudio();
   const oscillator = state.audio.createOscillator();
   const gain = state.audio.createGain();
@@ -187,12 +187,6 @@ function handleRoomAbandoned() {
   setNetworkError("A player left the room. Everyone returned to the home screen.");
 }
 
-function winner() {
-  if (!state.moved.every(Boolean)) return -1;
-  const alive = orbCounts(state.board, state.playerCount).flatMap((count, player) => count > 0 ? [player] : []);
-  return alive.length === 1 ? alive[0] : -1;
-}
-
 function nextPlayer() {
   const counts = orbCounts(state.board, state.playerCount);
   do { state.current = (state.current + 1) % state.playerCount; } while (state.moved[state.current] && counts[state.current] === 0);
@@ -213,6 +207,7 @@ async function animateBursts(bursts, player) {
     });
     sound(160 + Math.min(bursts.length, 12) * 24, .14, "sawtooth", .035);
     await new Promise((resolve) => setTimeout(resolve, 105));
+    if (window.gamePaused) await window.gamePaused;
   }
 }
 
@@ -222,14 +217,18 @@ async function playMove(index) {
   const result = resolveMove(state.board, index, state.current);
   if (!result) { showInvalidMove(index); return; }
   state.busy = true; state.moved[state.current] = true; sound(300 + state.current * 80, .08, "triangle");
-  await animateBursts(result.bursts, state.current);
+  const victor = matchWinner(result.board, state.moved);
+  if (victor === null) await animateBursts(result.bursts, state.current);
   state.board = result.board; renderBoard();
-  const victor = winner();
-  if (victor >= 0) { finishMatch(victor); return; }
+  if (victor !== null) { finishMatch(victor); return; }
   nextPlayer(); state.busy = false; renderTurn();
   if (state.mode === "ai" && state.current === 1) {
     state.busy = true; renderTurn();
-    setTimeout(() => { state.busy = false; playMove(chooseAiMove(state.board, 1)); }, 520);
+    setTimeout(async () => {
+      if (window.gamePaused) await window.gamePaused;
+      state.busy = false;
+      playMove(chooseAiMove(state.board, 1));
+    }, 520);
   }
 }
 
@@ -240,10 +239,21 @@ function showInvalidMove(index, message = "That cell belongs to another player")
 
 function finishMatch(player) {
   state.playing = false; state.busy = false; gameplayStop();
+  renderPlayers();
+  elements.status.textContent = elements.turnName.textContent = "Match finished";
+  elements.turnHelp.textContent = "";
+  elements.turnBanner.textContent = "GAME OVER";
   const localWin = state.mode !== "network" ? player === 0 : player === state.network?.player;
-  elements.resultTitle.textContent = state.mode === "ai" ? (player === 0 ? "You conquered the grid!" : "Nova wins this round") : state.mode === "network" ? (localWin ? "You conquered the grid!" : "Your rival wins") : `${playerName(player)} wins!`;
-  elements.resultCopy.textContent = localWin ? "That final cascade was electric." : "Rematch and turn the current.";
-  elements.winnerOrb.style.setProperty("--winner-color", COLORS[player]);
+  if (player === -1) {
+    elements.resultTitle.textContent = "It’s a draw!";
+    elements.resultCopy.textContent = "Full grid. The top orb counts are tied.";
+  } else {
+    elements.resultTitle.textContent = state.mode !== "local" && localWin ? "You win!" : `${playerName(player)} wins!`;
+    elements.resultCopy.textContent = state.board.every(cell => cell.count > 0)
+      ? "The grid is full. The highest orb count wins."
+      : localWin ? "That final cascade was electric." : "Rematch and turn the current.";
+  }
+  elements.winnerOrb.style.setProperty("--winner-color", COLORS[player] ?? "#fff");
   if (!elements.resultDialog.open) elements.resultDialog.showModal();
   sound(localWin ? 680 : 220, .45, "triangle", .06);
 }
@@ -350,23 +360,24 @@ function showOpponentMove(index, player) {
 }
 
 async function applyNetworkState(data, network = state.network) {
+  if (window.gamePaused) await window.gamePaused;
   if (!network || state.network !== network || data.version <= network.version) return;
   const opponentMove = data.lastPlayer >= 0 && data.lastPlayer !== network.player ? playedCell(state.board, data.board, data.lastBursts) : -1;
   state.busy = true; renderBoard();
-  if (state.playing && data.lastBursts?.length) await animateBursts(data.lastBursts, data.lastPlayer);
+  if (state.playing && data.status === "active" && data.lastBursts?.length) await animateBursts(data.lastBursts, data.lastPlayer);
   if (state.network !== network) return;
   state.board = data.board; state.current = data.current; state.turn = data.turn; state.moved = data.moved; network.version = data.version; state.busy = false;
   if (data.status === "active") {
     if (!state.playing) startNetworkMatch(data); else renderTurn();
     if (opponentMove >= 0) showOpponentMove(opponentMove, data.lastPlayer);
   } else if (data.status === "finished") {
-    renderBoard(); renderPlayers(); finishMatch(data.winner);
+    renderBoard(); finishMatch(data.winner);
   }
 }
 
 async function pollRoom() {
   const network = state.network;
-  if (!network || state.polling) return;
+  if (!network || state.polling || window.gamePaused) return;
   state.polling = true;
   try {
     const data = await roomRequest(`/api/rooms/${network.code}?token=${encodeURIComponent(network.token)}`);
@@ -404,10 +415,7 @@ async function submitNetworkMove(index) {
 async function rematch() {
   if (state.mode !== "network") {
     elements.resultDialog.close();
-    await window.betweenRounds?.(muted => {
-      if (muted) state.audio?.suspend();
-      else state.audio?.resume();
-    });
+    await window.betweenRounds?.();
     startMatch();
     return;
   }
@@ -445,6 +453,10 @@ function cacheElements() {
 }
 
 function init() {
+  window.onPlatformPause?.(paused => {
+    if (paused) state.audio?.suspend();
+    else state.audio?.resume();
+  });
   cacheElements(); loadSettings(); setMode(state.mode); setPlayers(state.playerCount); setRoomPlayers(state.roomPlayerCount); elements.soundButton.classList.toggle("muted", !state.sound);
   document.querySelectorAll("[data-mode]").forEach((button) => button.addEventListener("click", () => setMode(button.dataset.mode)));
   document.querySelectorAll("[data-players]").forEach((button) => button.addEventListener("click", () => setPlayers(Number(button.dataset.players))));

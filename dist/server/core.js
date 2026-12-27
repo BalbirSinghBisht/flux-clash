@@ -23,6 +23,17 @@ export function playedCell(previous, next, bursts = []) {
   return next.findIndex((cell, index) => cell.owner !== previous[index]?.owner || cell.count !== previous[index]?.count);
 }
 
+// null means play continues. A tied full board has no winning player (-1).
+export function matchWinner(board, moved, counts = orbCounts(board, moved.length)) {
+  if (board.every(cell => cell.count > 0)) {
+    const high = Math.max(...counts);
+    return counts.indexOf(high) === counts.lastIndexOf(high) ? counts.indexOf(high) : -1;
+  }
+  if (!moved.every(Boolean)) return null;
+  const alive = counts.filter(count => count > 0);
+  return alive.length === 1 ? counts.indexOf(alive[0]) : null;
+}
+
 export function resolveMove(source, index, player) {
   if (!isLegalMove(source, index, player)) return null;
   const board = source.map((cell) => ({ ...cell }));
@@ -45,6 +56,9 @@ export function resolveMove(source, index, player) {
       board[neighbor].count += 1;
       if (board[neighbor].count >= capacity(neighbor)) queue.push(neighbor);
     });
+    if (board.every(cell => cell.count > 0)) break;
+    // A cycling cascade can keep firing after every rival has already been captured.
+    if (bursts.length >= board.length && board.every(cell => !cell.count || cell.owner === player)) break;
     if (cell.count >= limit) queue.push(cellIndex);
   }
   return { board, bursts };

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { capacity, chooseAiMove, createBoard, fittedCellSize, isLegalMove, neighbors, orbCounts, playedCell, resolveMove } from "./core.js";
+import { capacity, chooseAiMove, createBoard, fittedCellSize, isLegalMove, matchWinner, neighbors, orbCounts, playedCell, resolveMove } from "./core.js";
 
 test("corners, edges, and center cells have the correct critical mass", () => {
   assert.equal(capacity(0), 2); assert.equal(capacity(1), 3); assert.equal(capacity(7), 4);
@@ -47,4 +47,23 @@ test("bursts capture enemy cells and trigger a second reaction", () => {
 test("AI returns a legal move and favors an immediate capture", () => {
   const board = createBoard(); board[0] = { owner: 1, count: 1 }; board[1] = { owner: 0, count: 1 };
   assert.equal(chooseAiMove(board, 1, () => 0), 0);
+});
+
+test("the last empty cell ends play by orb count, including a draw", () => {
+  const board = createBoard().map((_, i) => ({ owner: i % 2, count: 1 }));
+  board[0] = { owner: -1, count: 0 };
+  const moved = [true, true];
+  assert.equal(matchWinner(board, moved), null);
+  assert.equal(matchWinner(resolveMove(board, 0, 0).board, moved), -1);
+  board[7].count = 2;
+  assert.equal(matchWinner(resolveMove(board, 0, 0).board, moved), 1);
+});
+
+test("a dense cascade stops once all rival dots are captured", () => {
+  const board = createBoard().map((_, i) => ({ owner: i % 2, count: capacity(i) - 1 }));
+  board[53] = { owner: -1, count: 0 };
+  const result = resolveMove(board, 0, 0);
+  assert.ok(result.bursts.length < 500);
+  assert.equal(matchWinner(result.board, [true, true]), 0);
+  assert.equal(matchWinner(result.board, [true, true, false]), null);
 });

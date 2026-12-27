@@ -2,33 +2,54 @@
 (() => {
   const { site, gameId, h5 } = document.currentScript.dataset;
   const script = document.createElement("script");
-  let request, pending, timer, setMuted, showing = false;
+  let request, pending, timer, onPause, resume, notice;
+
+  function setPaused(paused) {
+    for (const element of document.querySelectorAll("main, dialog")) element.inert = paused;
+    if (paused) {
+      notice = document.createElement("div");
+      notice.setAttribute("role", "status");
+      notice.textContent = "Game paused";
+      notice.style.cssText = "position:fixed;inset:0;display:grid;place-items:center;background:#06091ac9;color:white;font:bold 22px system-ui;pointer-events:none;z-index:100";
+      document.body.append(notice);
+    } else {
+      notice?.remove();
+    }
+    onPause(paused);
+  }
+
+  // The portal can pause even before the first round or during startup.
+  window.onPlatformPause = callback => {
+    onPause = callback;
+    if (resume) setPaused(true);
+  };
 
   function finish() {
-    if (!pending && !showing) return;
+    if (!pending && !resume) return;
     clearTimeout(timer);
-    if (showing) setMuted(false);
-    showing = false;
-    document.querySelector("main").inert = false;
+    if (resume) {
+      if (onPause) setPaused(false);
+      resume();
+      resume = window.gamePaused = null;
+    } else {
+      document.querySelector("main").inert = false;
+    }
     pending?.resolve();
     pending = null;
   }
 
   function pause() {
-    // A slow video can start after the no-fill timeout released the round.
-    if (!setMuted || showing) return;
+    if (resume) return;
     clearTimeout(timer);
-    showing = true;
-    document.querySelector("main").inert = true;
-    setMuted(true);
-    timer = setTimeout(finish, 120000);
+    window.gamePaused = new Promise(resolve => { resume = resolve; });
+    if (onPause) setPaused(true);
+    if (pending) timer = setTimeout(finish, 120000);
   }
 
-  // Called only with gameplay stopped, before starting the next round.
-  window.betweenRounds = (mute) => {
-    if (!request) return;
+  window.betweenRounds = () => {
     if (pending) return pending.promise;
-    setMuted = mute;
+    if (resume) return window.gamePaused;
+    if (!request) return;
     const promise = new Promise(resolve => { pending = { resolve }; });
     pending.promise = promise;
     document.querySelector("main").inert = true;
@@ -44,7 +65,7 @@
       onEvent({ name }) {
         if (name === "SDK_READY") request = () => window.sdk.showBanner();
         if (name === "SDK_GAME_PAUSE") pause();
-        if (name === "SDK_GAME_START") finish();
+        if (name === "SDK_GAME_START" || name === "AD_CANCELED") finish();
       }
     };
     script.id = "gamemonetize-sdk";

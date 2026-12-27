@@ -141,7 +141,7 @@ test("an opponent tap or rejected move leaves the board playable on the same tur
   };
   const { state, elements, playMove } = runInNewContext(
     source.replace(/^import .*$/gm, "").replace(/^init\(\);/m, "({ state, elements, playMove })"),
-    { ...core, location: {}, initSdk() {}, setTimeout() {}, fetch }
+    { ...core, window: {}, location: {}, initSdk() {}, setTimeout() {}, fetch }
   );
   Object.assign(state, { mode: "network", playing: true, sound: false, network: { player: 0, version: 1 } });
   state.board[0] = { owner: 1, count: 1 };
@@ -158,4 +158,19 @@ test("an opponent tap or rejected move leaves the board playable on the same tur
   assert.equal(children[2].disabled, false);
   await playMove(2);
   assert.deepEqual(moves, [1, 2]);
+});
+
+test("a full room board finishes immediately and allows rematch after a draw", async () => {
+  const env = await makeEnv();
+  const { data: host } = await call(env, "/api/rooms", "POST", { players: 2 });
+  const room = `/api/rooms/${host.code}`;
+  await call(env, room + "/join", "POST", {});
+  const board = host.board.map((cell, i) => i === 0 ? cell : { owner: i % 2, count: 1 });
+  env.DB.db.prepare("UPDATE rooms SET board = ?, moved = '[true,true]' WHERE code = ?").run(JSON.stringify(board), host.code);
+  const move = await call(env, room + "/move", "POST", { token: host.token, version: 0, index: 0 });
+  assert.equal(move.data.status, "finished");
+  assert.equal(move.data.winner, -1);
+  const reset = await call(env, room + "/rematch", "POST", { token: host.token, version: 1 });
+  assert.equal(reset.data.status, "active");
+  assert.equal(reset.data.winner, null);
 });
