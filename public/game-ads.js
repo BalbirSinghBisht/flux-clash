@@ -5,30 +5,38 @@
   let request, pending, timer, onPause, resume, notice;
 
   function setPaused(paused) {
+    if (!document.body) return;
     for (const element of document.querySelectorAll("main, dialog")) element.inert = paused;
     if (paused) {
       notice = document.createElement("div");
       notice.setAttribute("role", "status");
       notice.textContent = "Game paused";
       notice.style.cssText = "position:fixed;inset:0;display:grid;place-items:center;background:#06091ac9;color:white;font:bold 22px system-ui;pointer-events:none;z-index:100";
+      const style = document.createElement("style");
+      style.textContent = "main[inert], main[inert] *, dialog[inert] * { animation-play-state: paused !important; }";
+      notice.append(style);
       document.body.append(notice);
     } else {
       notice?.remove();
+      notice = null;
     }
-    onPause(paused);
+    onPause?.(paused);
   }
 
   // The portal can pause even before the first round or during startup.
   window.onPlatformPause = callback => {
     onPause = callback;
-    if (resume) setPaused(true);
+    if (resume) {
+      if (notice) callback(true);
+      else setPaused(true);
+    }
   };
 
   function finish() {
     if (!pending && !resume) return;
     clearTimeout(timer);
     if (resume) {
-      if (onPause) setPaused(false);
+      setPaused(false);
       resume();
       resume = window.gamePaused = null;
     } else {
@@ -42,7 +50,7 @@
     if (resume) return;
     clearTimeout(timer);
     window.gamePaused = new Promise(resolve => { resume = resolve; });
-    if (onPause) setPaused(true);
+    setPaused(true);
     if (pending) timer = setTimeout(finish, 120000);
   }
 
