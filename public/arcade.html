@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="theme-color" content="#070917">
+    <title>Arcade | Flux Clash</title>
+    <meta name="description" content="Play a selection of racing, arcade and puzzle games in the Flux Clash Arcade.">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <link rel="canonical" href="https://flux-clash.vercel.app/arcade.html">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="arcade.css">
+  </head>
+  <body>
+    <main class="app arcade-app">
+      <header class="topbar">
+        <a class="brand arcade-brand" href="/" aria-label="Flux Clash home">
+          <span class="brand-orbit" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span><strong>FLUX CLASH</strong><small>ARCADE</small></span>
+        </a>
+        <a class="arcade-back" href="/">BACK TO FLUX CLASH</a>
+      </header>
+
+      <section class="arcade-content" aria-labelledby="arcade-title">
+        <div class="arcade-heading">
+          <span class="eyebrow">MORE WAYS TO PLAY</span>
+          <h1 id="arcade-title">The Arcade</h1>
+          <p>Choose a game to play here. Only the game you select loads.</p>
+        </div>
+
+        <div class="arcade-layout">
+          <nav class="arcade-library" aria-label="Choose a game">
+            <button class="arcade-card" type="button" data-game="aguas" aria-pressed="false">
+              <span class="arcade-card-icon" aria-hidden="true">🚗</span>
+              <span><strong>Aguas! Crazy Traffic</strong><small>Racing · Dodge traffic and build your combo.</small></span>
+              <b>PLAY</b>
+            </button>
+            <button class="arcade-card" type="button" data-game="keel" aria-pressed="false">
+              <span class="arcade-card-icon" aria-hidden="true">🏴‍☠️</span>
+              <span><strong>KEEL POP!</strong><small>Puzzle · Swing, release and sink the fleet.</small></span>
+              <b>PLAY</b>
+            </button>
+            <button class="arcade-card" type="button" data-game="rumble" aria-pressed="false">
+              <span class="arcade-card-icon" aria-hidden="true">🏍️</span>
+              <span><strong>Rumble Trail</strong><small>Racing · Ride, race and take on rivals.</small></span>
+              <b>PLAY</b>
+            </button>
+            <button class="arcade-card" type="button" data-game="nitronight" aria-pressed="false">
+              <span class="arcade-card-icon" aria-hidden="true">🌃</span>
+              <span><strong>Nitronight</strong><small>Racing · Drift through traffic and boost.</small></span>
+              <b>PLAY</b>
+            </button>
+            <button class="arcade-card" type="button" data-game="rogue-coast" aria-pressed="false">
+              <span class="arcade-card-icon" aria-hidden="true">🚔</span>
+              <span><strong>Rogue Coast Pursuit</strong><small>Action · Race, chase and escape.</small></span>
+              <b>PLAY</b>
+            </button>
+          </nav>
+
+          <section class="arcade-player" aria-label="Selected game">
+            <div class="arcade-player-heading">
+              <div><span class="eyebrow">NOW PLAYING</span><h2 id="arcade-game-title">Choose a game</h2></div>
+              <a id="arcade-open-link" href="https://gamemonetize.com/games" target="_blank" rel="noopener noreferrer">Game details ↗</a>
+            </div>
+            <p id="arcade-status" class="arcade-status" role="status">Select a title to load it in the player.</p>
+            <div class="arcade-frame-wrap">
+              <iframe id="arcade-frame" title="GameMonetize arcade game player" allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope" allowfullscreen hidden></iframe>
+              <div id="arcade-placeholder" class="arcade-placeholder"><span aria-hidden="true">✦</span><strong>Your next game starts here</strong><small>Pick a title from the list.</small></div>
+            </div>
+            <p class="arcade-credit">Games are hosted by GameMonetize. <a href="https://gamemonetize.com/games" target="_blank" rel="noopener noreferrer">Browse the catalog</a>.</p>
+          </section>
+        </div>
+      </section>
+
+      <footer class="arcade-footer">
+        <a href="about.html">About &amp; Guide</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="contact.html">Contact</a>
+      </footer>
+    </main>
+    <script type="module" src="arcade.js"></script>
+  </body>
+</html>
