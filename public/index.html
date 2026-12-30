@@ -146,7 +146,7 @@
         <button class="how-button" id="how-button" type="button">How to play</button>
         <footer class="site-footer">
           <nav aria-label="Website information">
-            <a href="arcade.html">Arcade</a><a href="about.html">About &amp; Guide</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="contact.html">Contact</a>
+            <a href="#field-guide">Field guide</a><a href="arcade.html">Arcade</a><a href="about.html">About &amp; Guide</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="contact.html">Contact</a>
           </nav>
         </footer>
       </section>
@@ -168,6 +168,22 @@
         </div>
       </section>
     </main>
+
+    <section id="field-guide" class="site-guide" aria-labelledby="field-guide-title">
+      <div class="guide-inner">
+        <p class="guide-kicker">FLUX CLASH / FIELD GUIDE</p>
+        <h2 id="field-guide-title">Every burst changes the board</h2>
+        <p>Flux Clash is played on a six-column by nine-row grid. On your turn, place one orb in an empty cell or a cell you already own. When a cell reaches its critical mass, it bursts into its orthogonal neighbors and those cells become yours.</p>
+        <div class="critical-grid" aria-label="Critical mass by cell position">
+          <article><span>02</span><h3>Corner</h3><p>A corner has two neighbors, so it bursts after reaching two orbs.</p></article>
+          <article><span>03</span><h3>Edge</h3><p>An edge cell has three neighbors and bursts at three orbs.</p></article>
+          <article><span>04</span><h3>Interior</h3><p>An interior cell has four neighbors and bursts at four orbs.</p></article>
+        </div>
+        <div class="guide-callout"><h3>How a chain takes over</h3><p>Imagine your corner reaches two orbs. Its burst sends one orb into each of its two neighbors and captures those cells. If either neighbor reaches its own limit, it bursts too. Cascades continue until no cell is overloaded, so an opponent’s large cluster can become yours in one turn.</p></div>
+        <div class="guide-tips"><article><h3>Build toward the board</h3><p>Neighbor count sets the burst threshold. Corners are easier to trigger, while interior cells can send a burst in four directions.</p></article><article><h3>Watch ownership as well as counts</h3><p>Captured cells change color during a burst. A chain can cross the board and remove an opponent’s last cell, ending the match.</p></article><article><h3>Know the match setup</h3><p>Play solo against Nova, take turns on one device, or use an online room code. The same board rules apply in each mode.</p></article></div>
+        <p class="guide-more">See the <a href="about.html">complete rules and strategy guide</a> for turn order, setup, and frequently asked questions.</p>
+      </div>
+    </section>
 
     <dialog id="how-dialog" class="modal">
       <div class="modal-card">
