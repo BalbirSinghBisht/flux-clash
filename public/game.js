@@ -266,6 +266,7 @@ function setMode(mode) {
   elements.playerPicker.hidden = mode !== "local";
   elements.networkPicker.hidden = mode !== "network";
   elements.playButton.hidden = mode === "network";
+  elements.playButton.querySelector("span").textContent = mode === "local" ? "START PASS & PLAY" : "START SOLO DUEL";
   saveSettings();
 }
 
