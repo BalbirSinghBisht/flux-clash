@@ -1,4 +1,4 @@
-import { COLS, capacity, chooseAiMove, createBoard, fittedCellSize, isLegalMove, matchWinner, orbCounts, playedCell, resolveMove } from "./core.js";
+import { COLS, capacity, chooseAiMove, createBoard, fittedCellSize, fluxGateId, fluxPartner, isLegalMove, matchWinner, orbCounts, playedCell, resolveMove } from "./core.js";
 import { gameplayStart, gameplayStop, initSdk } from "./sdk.js";
 
 const COLORS = ["#76f7dc", "#ff5c91", "#ffb84d", "#9d83ff"];
@@ -84,6 +84,8 @@ function renderBoard() {
   [...elements.board.children].forEach((cellElement, index) => {
     const cell = state.board[index];
     cellElement.dataset.count = cell.count;
+    const gateId = fluxGateId(index);
+    cellElement.dataset.gate = gateId < 0 ? "" : String.fromCharCode(97 + gateId);
     cellElement.style.setProperty("--player-color", cell.owner >= 0 ? COLORS[cell.owner] : COLORS[state.current]);
     cellElement.innerHTML = cell.count ? `<span class="orb-cluster count-${cell.count}">${orbLayout(cell.count)}</span>` : "";
     cellElement.classList.toggle("owned", cell.owner >= 0);
@@ -92,7 +94,9 @@ function renderBoard() {
     cellElement.disabled = state.busy || !state.playing || (state.mode === "ai" && state.current === 1) || remoteTurn;
     const row = Math.floor(index / COLS) + 1;
     const column = index % COLS + 1;
-    cellElement.setAttribute("aria-label", cell.owner < 0 ? `Row ${row}, column ${column}, empty` : `Row ${row}, column ${column}, ${playerName(cell.owner)}, ${cell.count} orb${cell.count === 1 ? "" : "s"}`);
+    const location = `Row ${row}, column ${column}`;
+    const gate = fluxPartner(index) < 0 ? "" : `, Flux Gate ${cellElement.dataset.gate.toUpperCase()}, linked to row ${Math.floor(fluxPartner(index) / COLS) + 1}, column ${fluxPartner(index) % COLS + 1}`;
+    cellElement.setAttribute("aria-label", cell.owner < 0 ? `${location}, empty${gate}` : `${location}, ${playerName(cell.owner)}, ${cell.count} orb${cell.count === 1 ? "" : "s"}${gate}`);
   });
 }
 
@@ -113,7 +117,7 @@ function renderTurn() {
   const isHuman = state.mode === "local" || (state.mode === "ai" && state.current === 0) || (state.mode === "network" && state.current === state.network?.player);
   document.documentElement.style.setProperty("--turn-color", COLORS[state.current]);
   elements.turnName.textContent = isHuman ? "Your turn" : `${name}'s turn`;
-  elements.turnHelp.textContent = isHuman ? "Choose an empty cell or one you own." : state.mode === "ai" ? "Calculating the strongest cascade…" : "Waiting for the other device…";
+  elements.turnHelp.textContent = isHuman ? "Place on empty or owned cells. A/B gates link across the board." : state.mode === "ai" ? "Calculating the strongest cascade…" : "Waiting for the other device…";
   elements.turnBanner.textContent = isHuman ? "YOUR MOVE" : `${name.toUpperCase()} MOVES`;
   elements.turnCounter.textContent = `TURN ${state.turn}`;
   elements.turnDot.style.background = COLORS[state.current];
@@ -127,6 +131,7 @@ function showScreen(screen) {
   elements.pauseButton.disabled = screen !== "game" || state.mode === "network";
   elements.leaveButton.hidden = screen !== "game" || state.mode !== "network";
   elements.leaveButton.disabled = false;
+  elements.arcadeNav.hidden = screen !== "menu";
 }
 
 function startMatch() {
@@ -205,7 +210,8 @@ async function animateBursts(bursts, player) {
       spark.style.setProperty("--dx", `${toBox.left - fromBox.left}px`); spark.style.setProperty("--dy", `${toBox.top - fromBox.top}px`);
       spark.style.animationDelay = `${index * 18}ms`; source.append(spark);
     });
-    sound(160 + Math.min(bursts.length, 12) * 24, .14, "sawtooth", .035);
+    const gateId = fluxGateId(burst.from);
+    sound(gateId < 0 ? 160 + Math.min(bursts.length, 12) * 24 : 480 + gateId * 110, .14, gateId < 0 ? "sawtooth" : "triangle", .035);
     await new Promise((resolve) => setTimeout(resolve, 105));
     if (window.gamePaused) await window.gamePaused;
   }
@@ -448,7 +454,7 @@ async function restoreNetworkRoom() {
 }
 
 function cacheElements() {
-  const ids = ["menu-screen", "game-screen", "sound-button", "pause-button", "leave-button", "player-picker", "network-picker", "play-button", "create-room-button", "join-room-form", "room-code-input", "network-error", "how-button", "how-dialog", "pause-dialog", "room-dialog", "room-title", "room-copy", "room-code", "room-hint", "room-status", "cancel-room-button", "result-dialog", "resume-button", "restart-button", "quit-button", "home-button", "rematch-button", "result-menu-button", "board", "players-list", "turn-name", "turn-help", "turn-banner", "turn-counter", "turn-dot", "status", "result-title", "result-copy", "winner-orb"];
+  const ids = ["menu-screen", "game-screen", "sound-button", "pause-button", "leave-button", "arcade-nav", "player-picker", "network-picker", "play-button", "create-room-button", "join-room-form", "room-code-input", "network-error", "how-button", "how-dialog", "pause-dialog", "room-dialog", "room-title", "room-copy", "room-code", "room-hint", "room-status", "cancel-room-button", "result-dialog", "resume-button", "restart-button", "quit-button", "home-button", "rematch-button", "result-menu-button", "board", "players-list", "turn-name", "turn-help", "turn-banner", "turn-counter", "turn-dot", "status", "result-title", "result-copy", "winner-orb"];
   ids.forEach((id) => { elements[id.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())] = document.getElementById(id); });
 }
 

@@ -1,5 +1,15 @@
 export const ROWS = 9;
 export const COLS = 6;
+export const FLUX_GATE_PAIRS = [[8, 45], [9, 44]];
+
+export function fluxGateId(index) {
+  return FLUX_GATE_PAIRS.findIndex(pair => pair.includes(index));
+}
+
+export function fluxPartner(index) {
+  const pair = FLUX_GATE_PAIRS[fluxGateId(index)];
+  return pair ? pair[0] === index ? pair[1] : pair[0] : -1;
+}
 
 export const createBoard = () => Array.from({ length: ROWS * COLS }, () => ({ owner: -1, count: 0 }));
 
@@ -11,6 +21,8 @@ export function neighbors(index) {
   if (row < ROWS - 1) result.push(index + COLS);
   if (column > 0) result.push(index - 1);
   if (column < COLS - 1) result.push(index + 1);
+  const partner = fluxPartner(index);
+  if (partner >= 0) result.push(partner);
   return result;
 }
 

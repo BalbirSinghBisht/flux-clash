@@ -4,22 +4,22 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#070917" />
-    <title>Flux Clash – Chain Reaction Strategy Game for 2–4 Players</title>
-  <meta name="description" content="Trigger orb cascades on a 6 × 9 board in Flux Clash. Face Nova AI, share one device or play with friends in a 2–4 player room online.">
+    <title>Flux Clash – Portal Cascade Strategy Game for 2–4 Players</title>
+  <meta name="description" content="Route orb cascades through paired Flux Gates in Flux Clash. Face Nova AI, share one device, or play with friends in private 2–4 player rooms.">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <link rel="canonical" href="https://flux-clash.vercel.app/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Flux Clash">
-  <meta property="og:title" content="Flux Clash – Chain Reaction Strategy Game for 2–4 Players">
-  <meta property="og:description" content="Trigger orb cascades on a 6 × 9 board in Flux Clash. Face Nova AI, share one device or play with friends in a 2–4 player room online.">
+  <meta property="og:title" content="Flux Clash – Portal Cascade Strategy Game for 2–4 Players">
+  <meta property="og:description" content="Route orb cascades through paired Flux Gates in Flux Clash. Face Nova AI, share one device, or play with friends in private 2–4 player rooms.">
   <meta property="og:url" content="https://flux-clash.vercel.app/">
   <meta property="og:image" content="https://flux-clash.vercel.app/share.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Flux Clash menu with Solo Duel, Pass &amp; Play and Join Code">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Flux Clash – Chain Reaction Strategy Game for 2–4 Players">
-  <meta name="twitter:description" content="Trigger orb cascades on a 6 × 9 board in Flux Clash. Face Nova AI, share one device or play with friends in a 2–4 player room online.">
+  <meta name="twitter:title" content="Flux Clash – Portal Cascade Strategy Game for 2–4 Players">
+  <meta name="twitter:description" content="Route orb cascades through paired Flux Gates in Flux Clash. Face Nova AI, share one device, or play with friends in private 2–4 player rooms.">
   <meta name="twitter:image" content="https://flux-clash.vercel.app/share.jpg">
   <meta name="twitter:image:alt" content="Flux Clash menu with Solo Duel, Pass &amp; Play and Join Code">
   <link rel="modulepreload" href="game.js">
@@ -29,7 +29,7 @@
   "@type": "VideoGame",
   "name": "Flux Clash",
   "url": "https://flux-clash.vercel.app/",
-  "description": "Trigger orb cascades on a 6 × 9 board in Flux Clash. Face Nova AI, share one device or play with friends in a 2–4 player room online.",
+  "description": "Route orb cascades through paired Flux Gates in Flux Clash. Face Nova AI, share one device, or play with friends in private 2–4 player rooms.",
   "image": "https://flux-clash.vercel.app/share.jpg",
   "genre": "Turn-based strategy",
   "gamePlatform": "Web browser",
@@ -57,6 +57,7 @@
           <span><strong>FLUX CLASH</strong><small>CHAIN THE GRID</small></span>
         </button>
         <div class="top-actions">
+          <a class="arcade-nav" id="arcade-nav" href="arcade.html"><span aria-hidden="true">✦</span> ARCADE <small>5 GAMES</small></a>
           <button class="leave-button" id="leave-button" type="button" hidden>LEAVE MATCH</button>
           <button class="icon-button" id="sound-button" type="button" aria-label="Mute sound" title="Sound">
             <svg class="sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Zm12.5 3a3.5 3.5 0 0 0-2-3.16v6.32a3.5 3.5 0 0 0 2-3.16Zm-2-7.18v2.06a5.5 5.5 0 0 1 0 10.24v2.06a7.5 7.5 0 0 0 0-14.36Z" /></svg>
@@ -72,7 +73,7 @@
         <div class="hero-copy">
           <span class="eyebrow">TACTICAL CASCADE</span>
           <h1 aria-label="Flux Clash — One spark. Every cell reacts.">One spark.<br /><em>Every cell reacts.</em></h1>
-          <p>Build critical mass, trigger dazzling chain reactions, and capture every rival orb.</p>
+          <p>Route chain reactions through paired Flux Gates, outthink Nova AI, or take the grid with up to three rivals.</p>
           <div class="mode-picker" role="group" aria-label="Choose game mode">
             <button class="mode-card selected" type="button" data-mode="ai" aria-pressed="true">
               <span class="mode-icon bot-icon" aria-hidden="true">✦</span>
@@ -139,11 +140,12 @@
             <span><i class="corner-cell"></i> Corners burst at 2</span>
             <span><i class="edge-cell"></i> Edges burst at 3</span>
             <span><i class="center-cell"></i> Center bursts at 4</span>
+            <span><i class="flux-gate-a">A</i> Gates jump across the grid</span>
           </div>
         </aside>
         <div class="board-wrap">
           <div class="turn-banner"><span id="turn-dot"></span><strong id="turn-banner">YOUR MOVE</strong><small id="turn-counter">TURN 1</small></div>
-          <div id="board" class="board" role="group" aria-label="6 by 9 Flux Clash board"></div>
+          <div id="board" class="board" role="group" aria-label="6 by 9 Flux Clash board with paired Flux Gates"></div>
           <div id="status" class="status" role="status" aria-live="polite">Place your first orb</div>
         </div>
       </section>
@@ -158,8 +160,9 @@
           <div><b>02</b><span><strong>Overload</strong><small>Reach a cell's limit to burst into its neighbors.</small></span></div>
           <div><b>03</b><span><strong>Capture</strong><small>Your burst converts every neighboring orb to your color.</small></span></div>
           <div><b>04</b><span><strong>Conquer</strong><small>Eliminate all rivals or lead in orbs when the grid fills. Ties are draws.</small></span></div>
+          <div><b>05</b><span><strong>Use the gates</strong><small>A/B gate cells are paired. Bursting one also sends an orb to its distant twin.</small></span></div>
         </div>
-        <p class="rule-note">Tip: corners burst fastest. Use them to start long cascades.</p>
+        <p class="rule-note">Tip: gates have five neighbors, so plan the extra route before you overload one.</p>
         <button class="primary-button" type="button" data-close="how-dialog">GOT IT</button>
       </div>
     </dialog>
