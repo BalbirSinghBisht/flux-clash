@@ -16,9 +16,4 @@
 .arcade-nav:hover{border-color:var(--mint);background:rgba(118,247,220,.16);transform:translateY(-1px)}
 .arcade-nav>span{color:var(--mint);font-size:.9rem}
 .arcade-nav small{padding:3px 5px;border-radius:5px;background:rgba(234,255,112,.12);color:var(--lime);font-size:.46rem;letter-spacing:.06em}
-.cell[data-gate="a"]::after,.cell[data-gate="b"]::after{position:absolute;right:3px;top:2px;z-index:2;width:15px;height:15px;display:grid;place-items:center;border:1px solid currentColor;border-radius:50%;background:#0b1025;color:#76f7dc;font:900 8px/1 system-ui;text-transform:uppercase;pointer-events:none;box-shadow:0 0 9px currentColor}
-.cell[data-gate="a"]::after{content:"A";color:#76f7dc}
-.cell[data-gate="b"]::after{content:"B";color:#c0a8ff}
-.flux-gate-a{width:17px;height:17px;display:inline-grid;place-items:center;border:1px solid #76f7dc;border-radius:50%;color:#76f7dc;font:900 9px/1 system-ui;box-shadow:0 0 8px rgba(118,247,220,.45)}
-.rules-grid>div:last-child{grid-column:1/-1}
 @media(max-width:480px){.arcade-nav{gap:4px;padding-inline:8px;font-size:.52rem}.arcade-nav small{display:none}}

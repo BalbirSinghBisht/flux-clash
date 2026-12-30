@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { capacity, chooseAiMove, createBoard, fittedCellSize, fluxGateId, fluxPartner, isLegalMove, matchWinner, neighbors, orbCounts, playedCell, resolveMove } from "./core.js";
+import { capacity, chooseAiMove, createBoard, fittedCellSize, isLegalMove, matchWinner, neighbors, orbCounts, playedCell, resolveMove } from "./core.js";
 
 test("corners, edges, and center cells have the correct critical mass", () => {
   assert.equal(capacity(0), 2); assert.equal(capacity(1), 3); assert.equal(capacity(7), 4);
@@ -11,21 +11,6 @@ test("cell sizing keeps the complete grid inside its measured space", () => {
   assert.equal(fittedCellSize(376, 566), 62);
   assert.equal(fittedCellSize(222, 300), 33);
   assert.equal(fittedCellSize(1000, 1000), 62);
-});
-
-test("paired Flux Gates route a burst to the far side of the board", () => {
-  assert.equal(fluxGateId(8), fluxGateId(45));
-  assert.equal(fluxGateId(9), fluxGateId(44));
-  assert.equal(fluxPartner(8), 45);
-  assert.equal(fluxPartner(45), 8);
-  assert.equal(fluxPartner(0), -1);
-  assert.equal(capacity(8), 5);
-  assert.ok(neighbors(8).includes(45));
-  const board = createBoard();
-  board[8] = { owner: 0, count: 4 };
-  const result = resolveMove(board, 8, 0);
-  assert.deepEqual(result.board[8], { owner: -1, count: 0 });
-  assert.deepEqual(result.board[45], { owner: 0, count: 1 });
 });
 
 test("moves are allowed only on empty or owned cells", () => {

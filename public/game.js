@@ -1,4 +1,4 @@
-import { COLS, capacity, chooseAiMove, createBoard, fittedCellSize, fluxGateId, fluxPartner, isLegalMove, matchWinner, orbCounts, playedCell, resolveMove } from "./core.js";
+import { COLS, capacity, chooseAiMove, createBoard, fittedCellSize, isLegalMove, matchWinner, orbCounts, playedCell, resolveMove } from "./core.js";
 import { gameplayStart, gameplayStop, initSdk } from "./sdk.js";
 
 const COLORS = ["#76f7dc", "#ff5c91", "#ffb84d", "#9d83ff"];
@@ -84,8 +84,6 @@ function renderBoard() {
   [...elements.board.children].forEach((cellElement, index) => {
     const cell = state.board[index];
     cellElement.dataset.count = cell.count;
-    const gateId = fluxGateId(index);
-    cellElement.dataset.gate = gateId < 0 ? "" : String.fromCharCode(97 + gateId);
     cellElement.style.setProperty("--player-color", cell.owner >= 0 ? COLORS[cell.owner] : COLORS[state.current]);
     cellElement.innerHTML = cell.count ? `<span class="orb-cluster count-${cell.count}">${orbLayout(cell.count)}</span>` : "";
     cellElement.classList.toggle("owned", cell.owner >= 0);
@@ -94,9 +92,7 @@ function renderBoard() {
     cellElement.disabled = state.busy || !state.playing || (state.mode === "ai" && state.current === 1) || remoteTurn;
     const row = Math.floor(index / COLS) + 1;
     const column = index % COLS + 1;
-    const location = `Row ${row}, column ${column}`;
-    const gate = fluxPartner(index) < 0 ? "" : `, Flux Gate ${cellElement.dataset.gate.toUpperCase()}, linked to row ${Math.floor(fluxPartner(index) / COLS) + 1}, column ${fluxPartner(index) % COLS + 1}`;
-    cellElement.setAttribute("aria-label", cell.owner < 0 ? `${location}, empty${gate}` : `${location}, ${playerName(cell.owner)}, ${cell.count} orb${cell.count === 1 ? "" : "s"}${gate}`);
+    cellElement.setAttribute("aria-label", cell.owner < 0 ? `Row ${row}, column ${column}, empty` : `Row ${row}, column ${column}, ${playerName(cell.owner)}, ${cell.count} orb${cell.count === 1 ? "" : "s"}`);
   });
 }
 
@@ -117,7 +113,7 @@ function renderTurn() {
   const isHuman = state.mode === "local" || (state.mode === "ai" && state.current === 0) || (state.mode === "network" && state.current === state.network?.player);
   document.documentElement.style.setProperty("--turn-color", COLORS[state.current]);
   elements.turnName.textContent = isHuman ? "Your turn" : `${name}'s turn`;
-  elements.turnHelp.textContent = isHuman ? "Place on empty or owned cells. A/B gates link across the board." : state.mode === "ai" ? "Calculating the strongest cascade…" : "Waiting for the other device…";
+  elements.turnHelp.textContent = isHuman ? "Choose an empty cell or one you own." : state.mode === "ai" ? "Calculating the strongest cascade…" : "Waiting for the other device…";
   elements.turnBanner.textContent = isHuman ? "YOUR MOVE" : `${name.toUpperCase()} MOVES`;
   elements.turnCounter.textContent = `TURN ${state.turn}`;
   elements.turnDot.style.background = COLORS[state.current];
@@ -210,8 +206,7 @@ async function animateBursts(bursts, player) {
       spark.style.setProperty("--dx", `${toBox.left - fromBox.left}px`); spark.style.setProperty("--dy", `${toBox.top - fromBox.top}px`);
       spark.style.animationDelay = `${index * 18}ms`; source.append(spark);
     });
-    const gateId = fluxGateId(burst.from);
-    sound(gateId < 0 ? 160 + Math.min(bursts.length, 12) * 24 : 480 + gateId * 110, .14, gateId < 0 ? "sawtooth" : "triangle", .035);
+    sound(160 + Math.min(bursts.length, 12) * 24, .14, "sawtooth", .035);
     await new Promise((resolve) => setTimeout(resolve, 105));
     if (window.gamePaused) await window.gamePaused;
   }

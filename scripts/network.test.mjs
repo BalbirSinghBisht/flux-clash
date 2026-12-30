@@ -43,23 +43,6 @@ test("rooms start only when their selected 2–4 player capacity is full", async
   }
 });
 
-test("online Flux Gate bursts reach their paired cell", async () => {
-  const env = await makeEnv();
-  const first = await call(env, "/api/rooms", "POST", { players: 2 });
-  const second = await call(env, `/api/rooms/${first.data.code}/join`, "POST", {});
-  let room = second.data;
-  const p0 = first.data.player, p1 = second.data.player;
-  const turns = [[p0, 8], [p1, 0], [p0, 8], [p1, 5], [p0, 8], [p1, 30], [p0, 8], [p1, 35], [p0, 8]];
-  const tokens = new Map([[p0, first.data.token], [p1, second.data.token]]);
-  for (const [player, index] of turns) {
-    const result = await call(env, `/api/rooms/${first.data.code}/move`, "POST", { token: tokens.get(player), index, version: room.version });
-    assert.equal(result.status, 200);
-    room = result.data;
-  }
-  assert.ok(room.lastBursts[0].to.includes(45));
-  assert.deepEqual(room.board[45], { owner: p0, count: 1 });
-});
-
 test("the room API accepts CrazyGames cross-origin requests", async () => {
   const env = await makeEnv();
   const preflight = await worker.fetch(new Request("https://game.test/api/rooms", {
