@@ -4,6 +4,7 @@ import { gameplayStart, gameplayStop, initSdk } from "./sdk.js";
 const COLORS = ["#BA3318", "#1359E2", "#00734F", "#B45309"];
 const NAMES = ["Player 1", "Player 2", "Player 3", "Player 4"];
 const SETTINGS_KEY = "fluxClash.settings.v1";
+const THEME_KEY = "fluxClash.theme.v1";
 const ROOM_KEY = "fluxClash.room.v1";
 const ROOM_API_ORIGIN = location.port === "8787" ? location.origin : "https://flux-clash-game.whimsicalcricket64.chatgpt.site";
 const state = { mode: "ai", playerCount: 2, roomPlayerCount: 2, board: createBoard(), current: 0, turn: 1, moved: [], busy: false, playing: false, sound: true, audio: null, network: null, polling: false };
@@ -449,8 +450,30 @@ async function restoreNetworkRoom() {
   } catch { clearNetwork(); }
 }
 
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  if (elements.themeButton) {
+    elements.themeButton.setAttribute("aria-label", `Switch to ${theme === "dark" ? "light" : "dark"} theme`);
+    elements.themeButton.title = `${theme === "dark" ? "Light" : "Dark"} theme`;
+  }
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = theme === "dark" ? "#0E0E0C" : "#FEFCFA";
+}
+
+function loadTheme() {
+  let saved;
+  try { saved = localStorage.getItem(THEME_KEY); } catch { /* Storage is optional. */ }
+  applyTheme(saved === "dark" || saved === "light" ? saved : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+}
+
+function toggleTheme() {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  applyTheme(next);
+  try { localStorage.setItem(THEME_KEY, next); } catch { /* Storage is optional. */ }
+}
+
 function cacheElements() {
-  const ids = ["menu-screen", "game-screen", "sound-button", "pause-button", "leave-button", "arcade-nav", "player-picker", "network-picker", "play-button", "create-room-button", "join-room-form", "room-code-input", "network-error", "how-button", "how-dialog", "pause-dialog", "room-dialog", "room-title", "room-copy", "room-code", "room-hint", "room-status", "cancel-room-button", "result-dialog", "resume-button", "restart-button", "quit-button", "home-button", "rematch-button", "result-menu-button", "board", "players-list", "turn-name", "turn-help", "turn-banner", "turn-counter", "turn-dot", "status", "result-title", "result-copy", "winner-orb"];
+  const ids = ["menu-screen", "game-screen", "theme-button", "sound-button", "pause-button", "leave-button", "arcade-nav", "player-picker", "network-picker", "play-button", "create-room-button", "join-room-form", "room-code-input", "network-error", "how-button", "how-dialog", "pause-dialog", "room-dialog", "room-title", "room-copy", "room-code", "room-hint", "room-status", "cancel-room-button", "result-dialog", "resume-button", "restart-button", "quit-button", "home-button", "rematch-button", "result-menu-button", "board", "players-list", "turn-name", "turn-help", "turn-banner", "turn-counter", "turn-dot", "status", "result-title", "result-copy", "winner-orb"];
   ids.forEach((id) => { elements[id.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())] = document.getElementById(id); });
 }
 
@@ -459,7 +482,8 @@ function init() {
     if (paused) state.audio?.suspend();
     else state.audio?.resume();
   });
-  cacheElements(); loadSettings(); setMode(state.mode); setPlayers(state.playerCount); setRoomPlayers(state.roomPlayerCount); elements.soundButton.classList.toggle("muted", !state.sound);
+  cacheElements(); loadTheme(); loadSettings(); setMode(state.mode); setPlayers(state.playerCount); setRoomPlayers(state.roomPlayerCount); elements.soundButton.classList.toggle("muted", !state.sound);
+  elements.themeButton?.addEventListener("click", toggleTheme);
   document.querySelectorAll("[data-mode]").forEach((button) => button.addEventListener("click", () => setMode(button.dataset.mode)));
   document.querySelectorAll("[data-players]").forEach((button) => button.addEventListener("click", () => setPlayers(Number(button.dataset.players))));
   document.querySelectorAll("[data-room-players]").forEach((button) => button.addEventListener("click", () => setRoomPlayers(Number(button.dataset.roomPlayers))));

@@ -67,10 +67,13 @@
     return promise;
   };
 
-  const script = document.createElement("script");
-  script.async = true;
-  script.crossOrigin = "anonymous";
-  script.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + clientMeta.content;
+  if (!document.querySelector('script[src*="adsbygoogle.js"]')) {
+    const script = document.createElement("script");
+    script.async = true;
+    script.crossOrigin = "anonymous";
+    script.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + clientMeta.content;
+    document.head.append(script);
+  }
   window.adsbygoogle ||= [];
   const placement = options => window.adsbygoogle.push(options);
   placement({
@@ -84,5 +87,4 @@
       });
     }
   });
-  document.head.append(script);
 })();
