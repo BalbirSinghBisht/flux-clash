@@ -45,7 +45,7 @@ assert.equal(sitemap.status, 200);
 assert.match(sitemap.headers.get("content-type"), /^application\/xml/);
 const sitemapText = await sitemap.text();
 assert.ok(sitemapText.includes("<loc>https://flux-clash.vercel.app/</loc>"));
-assert.ok(sitemapText.includes("<loc>https://flux-clash.vercel.app/arcade.html</loc>"));
+assert.ok(!sitemapText.includes("<loc>https://flux-clash.vercel.app/arcade.html</loc>"));
 const preview = await worker.default.fetch(new Request("https://example.test/share.jpg"), {});
 assert.equal(preview.headers.get("content-type"), "image/jpeg");
 assert.deepEqual(new Uint8Array(await preview.arrayBuffer()).slice(0, 2), Uint8Array.of(255, 216));
