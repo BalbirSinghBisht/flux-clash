@@ -35,8 +35,6 @@ for (const path of ["/about.html", "/privacy.html", "/terms.html", "/contact.htm
 const ads = await worker.default.fetch(new Request("https://example.test/ads.txt"), {});
 assert.deepEqual((await ads.text()).split(/\r?\n/).filter(line => line && !line.startsWith("#")), [
   "google.com, pub-4049662098933376, DIRECT, f08c47fec0942fa0",
-  "google.com, pub-5519830896693885, DIRECT, f08c47fec0942fa0",
-  "google.com, pub-4764333688337558, DIRECT, f08c47fec0942fa0",
 ]);
 const robots = await worker.default.fetch(new Request("https://example.test/robots.txt"), {});
 const robotsText = await robots.text();
