@@ -109,6 +109,24 @@
                 <i>NEW</i>
               </button>
             </div>
+            <div class="arena-options-row">
+              <div class="mini-picker" id="ai-picker">
+                <span>AI LEVEL</span>
+                <div class="mini-pills" role="group" aria-label="AI Difficulty">
+                  <button type="button" data-ai="casual" aria-pressed="false">Casual</button>
+                  <button class="selected" type="button" data-ai="tactical" aria-pressed="true">Tactical</button>
+                  <button type="button" data-ai="master" aria-pressed="false">Master</button>
+                </div>
+              </div>
+              <div class="mini-picker" id="arena-picker">
+                <span>ARENA</span>
+                <div class="mini-pills" role="group" aria-label="Board Arena">
+                  <button class="selected" type="button" data-arena="classic" aria-pressed="true">Classic</button>
+                  <button type="button" data-arena="fortress" aria-pressed="false">Fortress</button>
+                  <button type="button" data-arena="crossroads" aria-pressed="false">Cross</button>
+                </div>
+              </div>
+            </div>
             <div id="player-picker" class="player-picker" hidden>
               <span>PLAYERS</span>
               <div class="player-count-options" role="group" aria-label="Number of players">
@@ -181,6 +199,7 @@
         </aside>
         <div class="board-wrap">
           <div class="turn-banner"><span id="turn-dot"></span><strong id="turn-banner">YOUR MOVE</strong><small id="turn-counter">TURN 1</small></div>
+          <div id="combo-badge" class="combo-badge" hidden></div>
           <div id="board" class="board" role="grid" aria-label="6 by 9 Flux Clash board"></div>
           <div id="status" class="status" role="status" aria-live="polite">Place your first orb</div>
         </div>

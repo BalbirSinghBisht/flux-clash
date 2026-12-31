@@ -319,6 +319,41 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
+.arena-options-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.mini-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mini-picker > span { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.1em; color: var(--muted); }
+.mini-pills {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.mini-pills button {
+  height: 32px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.mini-pills button.selected {
+  background: var(--peach);
+  color: var(--primary);
+  border-color: var(--primary);
+}
 .mode-card {
   position: relative;
   padding: 14px 12px;
@@ -646,6 +681,29 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 }
 .cell:not(:disabled):hover { background: color-mix(in srgb, var(--turn-color) 8%, #FFFFFF); border-color: var(--turn-color); }
 .cell.owned { background: color-mix(in srgb, var(--player-color) 7%, #FFFFFF); }
+.cell.blocked {
+  background: repeating-linear-gradient(45deg, var(--surface-highest), var(--surface-highest) 6px, var(--surface-dim) 6px, var(--surface-dim) 12px);
+  border-color: var(--outline);
+  cursor: not-allowed;
+}
+.board-wrap { position: relative; }
+.combo-badge {
+  position: absolute;
+  top: 56px;
+  z-index: 15;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  box-shadow: 0 4px 12px rgba(186, 51, 24, 0.35);
+  pointer-events: none;
+}
+.combo-badge.pop { animation: comboPop 0.35s ease; }
+.board.mega-shake { animation: shake 0.35s ease; }
+@keyframes comboPop { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
 .cell:disabled { cursor: default; }
 .cell.invalid { animation: shake 0.3s; }
 .cell.opponent-move { z-index: 2; animation: opponentMove 1.3s ease-out; }

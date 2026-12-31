@@ -7,7 +7,7 @@ const SETTINGS_KEY = "fluxClash.settings.v1";
 const THEME_KEY = "fluxClash.theme.v1";
 const ROOM_KEY = "fluxClash.room.v1";
 const ROOM_API_ORIGIN = location.port === "8787" ? location.origin : "https://flux-clash-game.whimsicalcricket64.chatgpt.site";
-const state = { mode: "ai", playerCount: 2, roomPlayerCount: 2, board: createBoard(), current: 0, turn: 1, moved: [], busy: false, playing: false, sound: true, audio: null, network: null, polling: false };
+const state = { mode: "ai", aiDifficulty: "tactical", arena: "classic", playerCount: 2, roomPlayerCount: 2, board: createBoard(), current: 0, turn: 1, moved: [], busy: false, playing: false, sound: true, audio: null, network: null, polling: false };
 const elements = {};
 
 initSdk();
@@ -85,10 +85,18 @@ function renderBoard() {
   [...elements.board.children].forEach((cellElement, index) => {
     const cell = state.board[index];
     cellElement.dataset.count = cell.count;
+    cellElement.classList.toggle("blocked", Boolean(cell.blocked));
+    if (cell.blocked) {
+      cellElement.innerHTML = "";
+      cellElement.classList.remove("owned", "critical");
+      cellElement.disabled = true;
+      cellElement.setAttribute("aria-label", "Blocked pillar");
+      return;
+    }
     cellElement.style.setProperty("--player-color", cell.owner >= 0 ? COLORS[cell.owner] : COLORS[state.current]);
     cellElement.innerHTML = cell.count ? `<span class="orb-cluster count-${cell.count}">${orbLayout(cell.count)}</span>` : "";
     cellElement.classList.toggle("owned", cell.owner >= 0);
-    cellElement.classList.toggle("critical", cell.count === capacity(index) - 1);
+    cellElement.classList.toggle("critical", cell.count === capacity(index, state.board) - 1);
     const remoteTurn = state.mode === "network" && state.current !== state.network?.player;
     cellElement.disabled = state.busy || !state.playing || (state.mode === "ai" && state.current === 1) || remoteTurn;
     const row = Math.floor(index / COLS) + 1;
@@ -131,7 +139,7 @@ function showScreen(screen) {
 }
 
 function startMatch() {
-  state.board = createBoard(); state.current = 0; state.turn = 1; state.moved = Array(state.playerCount).fill(false); state.busy = false; state.playing = true;
+  state.board = createBoard(state.mode === "network" ? "classic" : state.arena); state.current = 0; state.turn = 1; state.moved = Array(state.playerCount).fill(false); state.busy = false; state.playing = true;
   showScreen("game"); buildBoard(); renderTurn(); gameplayStart(); sound(420, .12, "triangle");
 }
 
@@ -212,6 +220,22 @@ async function animateBursts(bursts, player) {
   }
 }
 
+function showCombo(burstCount) {
+  if (!elements.comboBadge || burstCount < 2) return;
+  elements.comboBadge.textContent = burstCount >= 5 ? `${burstCount}× MEGA CASCADE!` : `${burstCount}× CHAIN!`;
+  elements.comboBadge.hidden = false;
+  elements.comboBadge.classList.remove("pop");
+  void elements.comboBadge.offsetWidth;
+  elements.comboBadge.classList.add("pop");
+  if (burstCount >= 3) {
+    elements.board.classList.remove("mega-shake");
+    void elements.board.offsetWidth;
+    elements.board.classList.add("mega-shake");
+  }
+  clearTimeout(showCombo.timer);
+  showCombo.timer = setTimeout(() => { elements.comboBadge.hidden = true; }, 1200);
+}
+
 async function playMove(index) {
   if (!state.playing || state.busy) return;
   if (state.mode === "network") { await submitNetworkMove(index); return; }
@@ -219,6 +243,7 @@ async function playMove(index) {
   if (!result) { showInvalidMove(index); return; }
   state.busy = true; state.moved[state.current] = true; sound(300 + state.current * 80, .08, "triangle");
   const victor = matchWinner(result.board, state.moved);
+  if (result.bursts.length >= 2) showCombo(result.bursts.length);
   if (victor === null) await animateBursts(result.bursts, state.current);
   state.board = result.board; renderBoard();
   if (victor !== null) { finishMatch(victor); return; }
@@ -228,7 +253,7 @@ async function playMove(index) {
     setTimeout(async () => {
       if (window.gamePaused) await window.gamePaused;
       state.busy = false;
-      playMove(chooseAiMove(state.board, 1));
+      playMove(chooseAiMove(state.board, 1, Math.random, state.aiDifficulty));
     }, 520);
   }
 }
@@ -472,8 +497,26 @@ function toggleTheme() {
 }
 
 function cacheElements() {
-  const ids = ["menu-screen", "game-screen", "theme-button", "sound-button", "pause-button", "leave-button", "player-picker", "network-picker", "play-button", "create-room-button", "join-room-form", "room-code-input", "network-error", "how-button", "how-dialog", "pause-dialog", "room-dialog", "room-title", "room-copy", "room-code", "room-hint", "room-status", "cancel-room-button", "result-dialog", "resume-button", "restart-button", "quit-button", "home-button", "rematch-button", "result-menu-button", "board", "players-list", "turn-name", "turn-help", "turn-banner", "turn-counter", "turn-dot", "status", "result-title", "result-copy", "winner-orb"];
+  const ids = ["menu-screen", "game-screen", "theme-button", "sound-button", "pause-button", "leave-button", "player-picker", "network-picker", "play-button", "create-room-button", "join-room-form", "room-code-input", "network-error", "how-button", "how-dialog", "pause-dialog", "room-dialog", "room-title", "room-copy", "room-code", "room-hint", "room-status", "cancel-room-button", "result-dialog", "resume-button", "restart-button", "quit-button", "home-button", "rematch-button", "result-menu-button", "board", "combo-badge", "players-list", "turn-name", "turn-help", "turn-banner", "turn-counter", "turn-dot", "status", "result-title", "result-copy", "winner-orb"];
   ids.forEach((id) => { elements[id.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())] = document.getElementById(id); });
+}
+
+function setAiDifficulty(level) {
+  state.aiDifficulty = level;
+  document.querySelectorAll("[data-ai]").forEach((btn) => {
+    const selected = btn.dataset.ai === level;
+    btn.classList.toggle("selected", selected);
+    btn.setAttribute("aria-pressed", String(selected));
+  });
+}
+
+function setArena(arena) {
+  state.arena = arena;
+  document.querySelectorAll("[data-arena]").forEach((btn) => {
+    const selected = btn.dataset.arena === arena;
+    btn.classList.toggle("selected", selected);
+    btn.setAttribute("aria-pressed", String(selected));
+  });
 }
 
 function init() {
@@ -484,6 +527,8 @@ function init() {
   cacheElements(); loadTheme(); loadSettings(); setMode(state.mode); setPlayers(state.playerCount); setRoomPlayers(state.roomPlayerCount); elements.soundButton.classList.toggle("muted", !state.sound);
   elements.themeButton?.addEventListener("click", toggleTheme);
   document.querySelectorAll("[data-mode]").forEach((button) => button.addEventListener("click", () => setMode(button.dataset.mode)));
+  document.querySelectorAll("[data-ai]").forEach((button) => button.addEventListener("click", () => setAiDifficulty(button.dataset.ai)));
+  document.querySelectorAll("[data-arena]").forEach((button) => button.addEventListener("click", () => setArena(button.dataset.arena)));
   document.querySelectorAll("[data-players]").forEach((button) => button.addEventListener("click", () => setPlayers(Number(button.dataset.players))));
   document.querySelectorAll("[data-room-players]").forEach((button) => button.addEventListener("click", () => setRoomPlayers(Number(button.dataset.roomPlayers))));
   document.querySelectorAll("[data-close]").forEach((button) => button.addEventListener("click", () => document.getElementById(button.dataset.close).close()));
