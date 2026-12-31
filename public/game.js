@@ -1,7 +1,7 @@
 import { COLS, capacity, chooseAiMove, createBoard, fittedCellSize, isLegalMove, matchWinner, orbCounts, playedCell, resolveMove } from "./core.js";
 import { gameplayStart, gameplayStop, initSdk } from "./sdk.js";
 
-const COLORS = ["#76f7dc", "#ff5c91", "#ffb84d", "#9d83ff"];
+const COLORS = ["#78ad83", "#c96e5d", "#d4ad57", "#8294b3"];
 const NAMES = ["Player 1", "Player 2", "Player 3", "Player 4"];
 const SETTINGS_KEY = "fluxClash.settings.v1";
 const ROOM_KEY = "fluxClash.room.v1";
