@@ -58,6 +58,8 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
 body {
   background: var(--bg);
   color: var(--ink);
+  position: relative;
+  overflow-x: hidden;
   -webkit-user-select: none;
   -moz-user-select: none;
   user-select: none;
@@ -66,6 +68,50 @@ body {
 button, input { font: inherit; }
 button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--secondary); outline-offset: 2px; }
 
+/* Animated tabletop orb & ripple background */
+.ambient-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+  background-image: radial-gradient(rgba(121, 119, 113, 0.12) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+.bg-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px dashed rgba(186, 51, 24, 0.12);
+  animation: bgSpin 36s linear infinite;
+}
+.bg-ring.r1 { width: 420px; height: 420px; top: -120px; right: -100px; }
+.bg-ring.r2 { width: 340px; height: 340px; bottom: -100px; left: -90px; border-color: rgba(19, 89, 226, 0.12); animation-direction: reverse; animation-duration: 28s; }
+.bg-orb {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0.22;
+  filter: blur(1px);
+  animation: bgFloat 9s ease-in-out infinite alternate;
+}
+.bg-orb.o1 { width: 96px; height: 96px; top: 18%; left: 4%; background: radial-gradient(circle at 32% 30%, #FFDAD3, #BA3318); }
+.bg-orb.o2 { width: 72px; height: 72px; top: 62%; right: 5%; background: radial-gradient(circle at 32% 30%, #DBE1FF, #1359E2); animation-delay: -3s; }
+.bg-orb.o3 { width: 58px; height: 58px; bottom: 12%; left: 16%; background: radial-gradient(circle at 32% 30%, #BEFFDC, #00734F); animation-delay: -6s; }
+:root[data-theme="dark"] .bg-orb { opacity: 0.16; }
+:root[data-theme="dark"] .bg-ring { border-color: rgba(255, 143, 119, 0.14); }
+@keyframes bgSpin { to { transform: rotate(360deg); } }
+@keyframes bgFloat { 0% { transform: translateY(0) scale(1); } 100% { transform: translateY(-22px) scale(1.06); } }
+
+.app {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+}
 .material-symbols-outlined {
   display: inline-block;
   width: 1em;
@@ -191,15 +237,15 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 :root[data-theme="dark"] .player-row.active { background: color-mix(in srgb, var(--color) 18%, #1A1A17); }
 :root[data-theme="dark"] .demo-dot { background: #3A3A36; }
 
-/* Menu Screen (exact Stitch 12-col tabletop split) */
-.screen { flex: 1; min-height: 0; }
+/* Menu Screen (exact Stitch 12-col tabletop split, compact desktop rhythm) */
+.screen { min-height: 0; }
 .menu-screen[hidden], .game-screen[hidden] { display: none; }
 .menu-screen {
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   align-items: center;
-  gap: 32px;
-  padding: 12px 0;
+  gap: 24px;
+  padding: 6px 0 8px;
 }
 
 .hero-copy { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
@@ -450,10 +496,11 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 /* Active Gameplay Screen */
 .game-screen {
   display: grid;
-  grid-template-columns: 300px minmax(300px, 1fr);
+  grid-template-columns: 280px auto;
+  justify-content: center;
   align-items: start;
   gap: 28px;
-  padding: 8px 0 24px;
+  padding: 4px 0 12px;
 }
 .match-panel {
   display: flex;
@@ -604,9 +651,11 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 
 /* Editorial Field Guide & Footer (for AdSense & Search Console) */
 .site-guide {
-  width: min(100%, 1248px);
-  margin: 24px auto 0;
-  padding: 28px 24px;
+  position: relative;
+  z-index: 1;
+  width: min(100%, 1044px);
+  margin: 16px auto 0;
+  padding: 24px 22px;
   border: 1px solid var(--line);
   border-bottom: 4px solid var(--line);
   border-radius: 18px;
