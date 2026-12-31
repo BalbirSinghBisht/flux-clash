@@ -518,22 +518,23 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 /* Active Gameplay Screen */
 .game-screen {
   display: grid;
-  grid-template-columns: 280px auto;
-  justify-content: center;
-  align-items: start;
-  gap: 28px;
+  grid-template-columns: 320px minmax(0, 1fr);
+  align-items: stretch;
+  gap: 24px;
   padding: 4px 0 12px;
 }
 .match-panel {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 20px;
+  justify-content: flex-start;
+  gap: 18px;
+  padding: 22px;
   border: 1px solid var(--line);
   border-bottom: 4px solid var(--line);
-  border-radius: 16px;
+  border-radius: 18px;
   background: var(--surface-low);
 }
+.legend { margin-top: auto; }
 .match-panel h2 { font-size: 1.45rem; font-weight: 800; margin: 6px 0 4px; color: var(--ink); }
 .match-panel > div > p { margin: 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
 
@@ -590,7 +591,18 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .edge-cell { border-radius: 3px; }
 .center-cell { border-radius: 1px; }
 
-.board-wrap { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.board-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-bottom: 4px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface-low);
+}
 .turn-banner {
   width: min(100%, 440px);
   height: 40px;
@@ -821,6 +833,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
   .menu-screen { grid-template-columns: 1fr; gap: 20px; }
   .hero-art { order: 2; }
   .game-screen { grid-template-columns: 1fr; gap: 10px; }
+  .board-wrap { padding: 10px 8px; border: 0; background: none; }
   .match-panel > div:first-child, .legend { display: none; }
   .match-panel { padding: 0; border: 0; background: none; }
   .players-list { flex-direction: row; gap: 6px; }
