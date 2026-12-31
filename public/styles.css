@@ -85,3 +85,51 @@ body{background:var(--bg);font-family:Inter,ui-sans-serif,system-ui,-apple-syste
 .critical-grid,.guide-tips{border-color:#485746}
 @media(max-width:760px){.topbar{background:#1c241d}.hero-art{filter:none}.mode-picker{gap:8px}.mode-card{min-height:60px}.game-screen{gap:9px}.players-list{gap:6px}.player-row{border-radius:4px}.board-wrap{padding-bottom:4px}}
 @media(prefers-reduced-motion:reduce){.ring-one,.ring-two,.reactor-core,.brand-orbit{animation:none}}
+
+/* Give the actual match a clear board-first hierarchy at every screen size. */
+button:focus-visible{outline:3px solid #e5cc91;outline-offset:3px}
+.menu-screen{gap:clamp(30px,6vw,84px)}
+.hero-copy{max-width:600px}
+.hero-copy>p{max-width:46ch;line-height:1.65}
+.mode-picker{gap:10px}
+.mode-card{padding:14px 12px}
+.mode-card strong{line-height:1.25}
+.mode-card small{line-height:1.4}
+.hero-art.board-art{width:min(36vw,430px)}
+.game-screen{grid-template-columns:minmax(230px,285px) minmax(0,720px);gap:clamp(24px,4vw,64px);padding:20px clamp(20px,4vw,60px)}
+.match-panel{min-height:430px;padding:24px 20px;background:#202920}
+.match-panel h2{font-size:clamp(1.55rem,2.2vw,2rem)}
+.players-list{gap:7px;margin:20px 0}
+.player-row{padding:10px;border-radius:4px}
+.player-row strong{font-size:.84rem}
+.player-row small{font-size:.69rem}
+.legend{gap:10px;font-size:.7rem;line-height:1.4}
+.board-wrap{height:min(100%,660px)}
+.turn-banner{min-height:42px;padding:0 10px;margin-bottom:12px}
+.turn-banner strong{font-size:.76rem;letter-spacing:.1em}
+.turn-banner small{font-size:.68rem}
+.board{--cell:min(calc((100dvh - 185px)/9),calc((100vw - 390px)/6),68px);border-width:11px;border-radius:9px;box-shadow:inset 0 0 0 1px #c9b27c,0 8px 0 #433323,0 14px 28px #0007}
+.cell{background:#2c3b2e;border-right-color:#52614c;border-bottom-color:#52614c;transition:background .12s}
+.cell:nth-child(2n){background:#2a382c}
+.cell:not(:disabled):hover{background:#44533d}
+.cell.opponent-move{background:#7d8554}
+.orb-cluster i{background:radial-gradient(circle at 32% 27%,#fff7e8 0 5%,var(--player-color) 32%,color-mix(in srgb,var(--player-color) 78%,#18221b) 100%);box-shadow:inset -2px -3px 3px #0005,inset 1px 1px 2px #fff9}
+.status{min-height:30px;margin-top:10px;font-size:.78rem;line-height:1.4}
+.modal-card{padding:clamp(22px,4vw,32px)}
+@media(max-width:1050px) and (min-width:761px){.game-screen{grid-template-columns:minmax(200px,250px) minmax(0,1fr);gap:22px;padding-inline:22px}.match-panel{padding:20px 16px}.board{--cell:min(calc((100dvh - 185px)/9),calc((100vw - 340px)/6),64px)}}
+@media(max-width:760px){
+  .menu-screen{gap:13px;padding:16px 16px 18px}
+  .mode-picker{gap:7px}
+  .hero-art.board-art{width:min(42vw,205px);margin:3px auto 0}
+  .game-screen{gap:7px;padding:7px 10px 10px}
+  .players-list{margin:0}
+  .player-row{padding:7px 6px}
+  .player-row strong{font-size:.67rem}
+  .player-row small{font-size:.58rem}
+  .turn-banner{min-height:36px;margin-bottom:5px}
+  .board{--cell:min(calc((100vw - 36px)/6),calc((100svh - 170px)/9),58px);border-width:7px;border-radius:7px;box-shadow:inset 0 0 0 1px #c9b27c,0 5px 0 #433323,0 9px 18px #0006}
+  .status{margin-top:5px;font-size:.7rem}
+  .modal-card{padding:24px 18px}
+}
+@media(max-width:380px){.menu-screen{padding-inline:12px}.game-screen{padding-inline:7px}.player-row{gap:4px;padding-inline:4px}.player-row strong{font-size:.6rem}.player-row small{font-size:.52rem}}
+@media(orientation:landscape) and (max-height:500px){.game-screen{gap:12px;padding:5px 12px 8px}.match-panel{min-height:0;padding:9px}.board{--cell:min(calc((100vw - 270px)/6),calc((100svh - 105px)/9),45px)}.turn-banner{min-height:30px;margin-bottom:4px}.status{min-height:20px;margin-top:3px}}
