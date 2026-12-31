@@ -48,5 +48,48 @@ body{background:radial-gradient(ellipse at 78% 42%,#1a2929 0,transparent 42%),va
 @media(max-width:760px){.hero-art.board-art{position:relative;top:auto;right:auto;width:min(66vw,350px);height:auto;margin:28px auto 4px;opacity:1;z-index:1}.arcade-nav{height:36px;padding-inline:9px}}
 @media(max-width:380px){.brand small{display:none}.arcade-nav{width:38px;justify-content:center;padding:0;font-size:0}.arcade-nav>span{font-size:1rem}.top-actions{gap:5px}}
 @media(prefers-reduced-motion:reduce){.arcade-nav,.mode-card,.play-button{transition:none}}
+
+/* A tabletop strategy set: warm felt, timber edges, and polished game pieces. */
+:root{--bg:#101412;--panel:#20231e;--line:rgba(218,210,183,.18);--text:#f0eddf;--muted:#b8b6a8;--lime:#d8b66b;--mint:#9ec3a3;--turn-color:#d8b66b}
+body{background:radial-gradient(ellipse at 50% 25%,#29302a 0,transparent 55%),linear-gradient(145deg,#111613,#0b0e0c)}
+.backdrop{opacity:.16;background-image:radial-gradient(#d8d0b8 0.5px,transparent .7px);background-size:7px 7px}
+.topbar{border-color:var(--line);background:#171b18ed;backdrop-filter:blur(8px)}
+.brand-orbit{border-color:#9ec3a366;animation:none}.brand-orbit i{background:#9ec3a3;box-shadow:0 1px 4px #0008}
+.icon-button,.arcade-nav,.leave-button{border-color:#4b5146;border-radius:8px;background:#292d27;box-shadow:0 2px 0 #11140f}
+.icon-button:hover:not(:disabled),.arcade-nav:hover{border-color:#d8b66b}
+.menu-screen{background:radial-gradient(ellipse at 75% 40%,#292f27 0,transparent 45%)}
+.hero-copy h1{font-family:Georgia,"Times New Roman",serif;text-shadow:none;letter-spacing:-.045em}
+.hero-copy h1 em{-webkit-text-stroke:0;color:#d8b66b;text-shadow:0 2px 0 #69552f}
+.hero-copy>p{color:#c8c7ba}
+.mode-card{border-color:#43483d;border-radius:8px;background:linear-gradient(145deg,#242922,#1b201b);box-shadow:0 3px 0 #10130f}
+.mode-card:hover{border-color:#9ec3a3}
+.mode-card.selected{border-color:#9ec3a3;background:linear-gradient(145deg,#30382e,#20261f);box-shadow:inset 0 0 0 1px #9ec3a344,0 3px 0 #10130f}
+.mode-card>i{border-radius:4px;background:#d8b66b;color:#292318}
+.mode-icon{border-radius:7px;background:#353a30;color:#d8b66b}
+.player-count-options button{border-color:#4b5146;border-radius:7px;background:#232820;color:var(--text)}
+.player-count-options button.selected{border-color:#9ec3a3;background:#344235;color:#eef2e9}
+.play-button,.primary-button{border-radius:7px;background:#d8b66b;color:#241f15;box-shadow:0 4px 0 #756039}
+.play-button:hover,.primary-button:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.board-frame{stroke:#806b45;stroke-width:2}
+.board-surface{fill:#202821;stroke:#74836f}
+.board-grid{stroke:#52604e;stroke-width:1.25}
+.chain-path,.chain-arrow{stroke:#d8b66b}
+.orb{stroke:rgba(255,248,225,.72);stroke-width:1.4}
+.match-panel{border-color:#4b5146;border-radius:12px;background:linear-gradient(145deg,#252b24,#171c18);box-shadow:0 10px 28px #0005,inset 0 1px #ffffff0c}
+.player-row{border-radius:7px}
+.player-row.active{background:color-mix(in srgb,var(--color) 14%,#20251f);border-color:color-mix(in srgb,var(--color) 48%,transparent)}
+.board{border:7px solid #594b35;border-radius:8px;background:#20291f;box-shadow:0 0 0 3px #89714b,0 14px 28px #0008,inset 0 0 20px #0005}
+.cell{border-color:#465442;background:linear-gradient(145deg,#252e24,#1d251d)}
+.cell:not(:disabled):hover{background:#394637}
+.orb-cluster{filter:drop-shadow(0 2px 2px #0009)}
+.orb-cluster i{box-shadow:inset -3px -4px 5px #0006,inset 2px 2px 3px #fff8}
+.turn-banner{border-bottom:1px solid var(--line)}
+.status{color:#d3d0c0}
+.modal-card{border-color:#54594b;border-radius:12px;background:linear-gradient(145deg,#282d26,#171c18);box-shadow:0 20px 50px #0009}
+.rules-grid>div,.waiting-line{border-color:#444b40;border-radius:8px;background:#20251f}
+.room-code{border-color:#79886f;border-radius:8px;background:#252d25;color:#d5e4ce}
+.site-guide{color:var(--text)}
+.critical-grid article,.guide-tips article,.guide-callout{border-color:#444b40;border-radius:9px;background:#1b211c}
+.guide-callout{background:#252d25}
 html,body{height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto}.app{height:100dvh;min-height:100dvh;flex:none}.site-guide{position:relative;z-index:1;width:min(100%,1100px);margin:0 auto;padding:clamp(38px,7vw,76px) clamp(18px,5vw,56px) 70px;color:var(--text);user-select:text;-webkit-user-select:text}.guide-inner{max-width:900px;margin:auto}.guide-kicker{margin:0 0 10px;color:var(--mint);font-size:.7rem;font-weight:900;letter-spacing:.18em}.guide-inner h2{margin:0;font-size:clamp(2rem,5vw,3.4rem);line-height:1.08;letter-spacing:-.05em}.guide-inner>p:not(.guide-kicker){max-width:72ch;color:var(--muted);line-height:1.75}.critical-grid,.guide-tips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0}.critical-grid article,.guide-tips article,.guide-callout{padding:18px;border:1px solid var(--line);border-radius:16px;background:rgba(13,17,38,.88)}.critical-grid article>span{color:var(--mint);font:900 1.35rem/1 ui-monospace,monospace}.critical-grid h3,.guide-tips h3,.guide-callout h3{margin:10px 0 6px;font-size:1rem}.critical-grid p,.guide-tips p,.guide-callout p{margin:0;color:var(--muted);font-size:.88rem;line-height:1.65}.guide-callout{border-color:color-mix(in srgb,var(--mint) 35%,var(--line));background:linear-gradient(135deg,rgba(118,247,220,.07),rgba(13,17,38,.92))}.guide-more a{color:var(--mint);font-weight:800;text-underline-offset:3px}
 @media(max-width:700px){.critical-grid,.guide-tips{grid-template-columns:1fr}.critical-grid article,.guide-tips article,.guide-callout{padding:15px}}
