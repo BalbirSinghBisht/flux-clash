@@ -128,7 +128,6 @@ function showScreen(screen) {
   elements.pauseButton.disabled = screen !== "game" || state.mode === "network";
   elements.leaveButton.hidden = screen !== "game" || state.mode !== "network";
   elements.leaveButton.disabled = false;
-  elements.arcadeNav.hidden = screen !== "menu";
 }
 
 function startMatch() {
@@ -473,7 +472,7 @@ function toggleTheme() {
 }
 
 function cacheElements() {
-  const ids = ["menu-screen", "game-screen", "theme-button", "sound-button", "pause-button", "leave-button", "arcade-nav", "player-picker", "network-picker", "play-button", "create-room-button", "join-room-form", "room-code-input", "network-error", "how-button", "how-dialog", "pause-dialog", "room-dialog", "room-title", "room-copy", "room-code", "room-hint", "room-status", "cancel-room-button", "result-dialog", "resume-button", "restart-button", "quit-button", "home-button", "rematch-button", "result-menu-button", "board", "players-list", "turn-name", "turn-help", "turn-banner", "turn-counter", "turn-dot", "status", "result-title", "result-copy", "winner-orb"];
+  const ids = ["menu-screen", "game-screen", "theme-button", "sound-button", "pause-button", "leave-button", "player-picker", "network-picker", "play-button", "create-room-button", "join-room-form", "room-code-input", "network-error", "how-button", "how-dialog", "pause-dialog", "room-dialog", "room-title", "room-copy", "room-code", "room-hint", "room-status", "cancel-room-button", "result-dialog", "resume-button", "restart-button", "quit-button", "home-button", "rematch-button", "result-menu-button", "board", "players-list", "turn-name", "turn-help", "turn-banner", "turn-counter", "turn-dot", "status", "result-title", "result-copy", "winner-orb"];
   ids.forEach((id) => { elements[id.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())] = document.getElementById(id); });
 }
 
